@@ -24,6 +24,7 @@
 - `Mobile/` 只进入手机包。使用现有 `Source/` 的战斗、渲染、音效和关卡代码。构建时在手机包内接入独立触控和仪表，保留原准星、雷达、字幕和伤害特效。
 - 运行 `npm ci`、`npm run build`。构建前校验 V17，构建只写入原手机专用路径。可用 `python -m http.server 8000 -d dist` 本地预览。
 - 运行 `python Tools/check.py` 需要 Chrome、Python Playwright 和 Pillow。可用 `SITE` 环境变量指定部署地址。若存在相邻目录 `../yinglong17/dist/`，还会对照本地桌面封存版。测试仅跳转到短场景。
-- Cloudflare Workers 静态资源配置见 `wrangler.jsonc`。仅部署 `dist/`。回滚时可恢复上一成功部署，或将发布分支恢复到已验证提交。
+- Cloudflare Workers Builds 已连接 `mrhuanghuang1/starwar-game`。推送到 `main` 会执行 `npm run build` 和 `npx wrangler deploy`，仅发布 `dist/`。预览分支不自动部署。
+- 发布前先在本机跑双端回归。线上回滚可在 Cloudflare 的 `starwar-game` 部署记录中恢复上一成功版本，再在 GitHub 撤销有问题的提交，防止下次构建重新引入。桌面 V17 原始发布文件另有离线归档。
 
 地球、云层、夜景、星空及月球纹理源自 [Solar System Scope / INOVE](https://www.solarsystemscope.com/textures/)，按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 许可转换格式并在游戏中实时着色。Three.js 许可见 `dist/index.html`。
