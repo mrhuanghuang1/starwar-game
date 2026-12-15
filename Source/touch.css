@@ -1,0 +1,94 @@
+#touchDeck{display:none}
+.touch{--l:max(14px,env(safe-area-inset-left));--r:max(14px,env(safe-area-inset-right));--b:max(12px,env(safe-area-inset-bottom));--t:max(10px,env(safe-area-inset-top));--g:16px;overscroll-behavior:none;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+.touch body{overscroll-behavior:none;-webkit-touch-callout:none;-webkit-user-select:none}
+.touch .ingame,.touch #menu,.touch #results{touch-action:none}
+.touch #menu :is(button,select),.touch #pause :is(button,select),.touch #results button{min-height:42px;touch-action:manipulation}
+.touch #menu header,.touch #menu footer{font-size:13px;left:var(--l);right:var(--r)}
+.touch #menu header{top:var(--t)}
+.touch #menu footer{bottom:var(--b)}
+.touch .logo{gap:7px}
+.touch .logo svg{width:29px}
+.touch .logo .mini,.touch .ser,.touch #menu .logo+.row:has([hidden]) .sep{display:none}
+.touch #menu footer{justify-content:center}
+.touch .mobile{position:absolute;display:block;bottom:calc(var(--b) + 60px);width:100%;text-align:center;color:#daefff;font-size:12px;letter-spacing:.06em;text-shadow:0 1px 6px black}
+.touch .dialog{max-height:calc(100% - var(--t) - var(--b));width:min(650px,100% - var(--l) - var(--r));padding:12px 5px;font-size:14px;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin}
+.touch #pause{background:#020a13df}
+.touch .keys{margin:10px 0;padding:12px 0;gap:10px 24px;font-size:13px}
+.touch .dialog .row,.touch .opts{flex-wrap:wrap;gap:8px;justify-content:space-between}
+.touch .opts{margin-bottom:8px;border-bottom:1px solid #adccdd44}
+.touch .tip{font-size:13px;line-height:1.65}
+.touch #results .numbers{margin:18px auto;padding:12px 0;font-size:12px}
+.touch #results .numbers b{font-size:23px}
+.touch #results h2{margin:10px auto}
+.touch .start{gap:6px;top:66%}
+.touch .title{top:37%}
+.touch #notice{white-space:normal;text-align:center;width:82vw;font-size:11px}
+.touch #retrySlow{top:auto;bottom:100%;font-size:11px}
+.touch #prologue{height:100%;top:0;transform:none;max-height:none;object-fit:contain}
+.touch #fps{left:50%;top:var(--t);transform:translateX(-50%);right:auto;white-space:nowrap;font-size:11px}
+.touch #touchDeck{display:block;visibility:hidden;pointer-events:none;touch-action:none;position:fixed;z-index:4;inset:var(--t) var(--r) var(--b) var(--l);--stick:clamp(94px,26vmin,128px);--fire:clamp(78px,20vmin,100px);--skill:clamp(54px,14vmin,68px)}
+.touch .ingame #touchDeck{visibility:visible}
+#touchDeck button,#stick{position:absolute;touch-action:none;color:#d9f0ff;background:radial-gradient(ellipse at 50% 30%,#1b364990,#030c18b8);box-shadow:inset 0 0 14px #6995af2a,0 2px 12px #02091835;border:1px solid #b3e2fc70;text-shadow:0 1px 5px #031221;display:flex;align-items:center;justify-content:center;flex-direction:column;letter-spacing:.09em;padding:0;font-size:12px;line-height:1.22}
+#touchDeck button{pointer-events:auto;outline-offset:1px}
+#touchDeck svg{display:block;width:22px;height:22px;stroke:currentColor;stroke-width:1.65;fill:none;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+#touchDeck .dial{border-radius:50%;height:44px;width:44px}
+#touchDeck .pressed,#touchDeck button:active,#touchDeck [aria-pressed=true]:not(#tMap){color:white;background:#1a557adb;border-color:#aff2ff;box-shadow:inset 0 0 16px #6ce7ff80,0 0 14px #62d9f750}
+#tPause{right:0;top:0}
+#tCam{right:0;top:51px}
+#touchDeck #tMap{width:76px;height:76px;right:52px;top:0;border:0;box-shadow:none;background:none;border-radius:50%}
+#touchDeck #tMap[aria-pressed=true]{height:44px;border-radius:22px;background:#112333d9;border:1px solid #bdddef88}
+#touchDeck #tMap[aria-pressed=true]:after{content:"收起地图";font-size:12px}
+#touchDeck #tSkip{left:0;top:0;width:110px;height:44px;border-radius:22px}
+#touchDeck #tNav{height:42px;bottom:calc(var(--stick) + 25px);left:16px;flex-direction:row;border-radius:24px;gap:5px;width:84px;font-size:13px}
+#tNav svg{width:17px}
+#touchDeck .ability{width:var(--skill);height:var(--skill);gap:1px;font-size:11px}
+#touchDeck .ability:after{content:"";position:absolute;inset:-2px;border-radius:50%;background:conic-gradient(currentColor var(--charge,100%),transparent 0);mask:radial-gradient(closest-side,#0000 calc(100% - 2px),#000 calc(100% - 1.5px));-webkit-mask:radial-gradient(closest-side,#0000 calc(100% - 2px),#000 calc(100% - 1.5px));pointer-events:none;opacity:.85}
+#touchDeck #tDash{bottom:14px;right:calc(var(--fire) + 17px)}
+#touchDeck #tUlt{bottom:calc(var(--fire) + 17px);right:18px;color:#ffdaa3;background-color:#291b1170;border-color:#ffda944a}
+#touchDeck .ability.cool{opacity:.76}
+#touchDeck .ability.cool svg{opacity:.7}
+#touchDeck #tFire{bottom:7px;right:6px;width:var(--fire);height:var(--fire);gap:1px;box-shadow:0 0 0 4px #9edcff1d,inset 0 0 13px #9edcff40;border-color:#cef0ffb8}
+#touchDeck #tFire.pressed{box-shadow:0 0 24px #ffa43955,inset 0 0 22px #ffba584f;color:#fff2ce;border-color:#ffe8a8;background:#5a361796}
+#tFire svg{width:46%;height:46%;stroke-width:2.1}
+#stick{height:var(--stick);width:var(--stick);left:12px;bottom:6px;border-radius:50%;background:#05111b58;box-shadow:inset 0 0 0 4px #c5ebff10;border:1px solid #b7e1fa73;pointer-events:auto}
+#stick svg{width:100%;height:100%;color:#c3e2f1aa}
+#stick i{display:block;position:absolute;width:40%;height:40%;border-radius:50%;background:radial-gradient(#8ab7d166,#37627da3);border:1px solid #cef1ffac;box-shadow:0 2px 6px #07111f66}
+#stick.active{border-color:#ace7ffbf}
+#stick.boost i{background:#438cd5f2;border-color:white;box-shadow:0 0 13px #80d8ff9f}
+@media(orientation:portrait){
+ .touch .title{top:35%}
+ .touch h1{font-size:clamp(43px,12.5vw,72px)}
+ .touch .start{top:64%}
+ .touch #prologue{top:50%;transform:translateY(-50%);height:clamp(50vw,36vh,80vw);object-fit:cover}
+ .touch #fps{top:calc(var(--t) + 99px)}
+ .touch #menu{background-position:42% center}
+}
+@media(orientation:landscape){
+ .touch #menu footer{justify-content:flex-end}
+ .touch .mobile{width:auto;left:var(--l);bottom:calc(var(--b) + 14px);font-size:11px}
+ .touch .title{top:34%}
+ .touch .pre{font-size:10px;margin-bottom:6px}
+ .touch .en{margin-top:7px}
+ .touch .start{top:70%;gap:4px}
+ .touch #menu .primary,.touch #jump{padding:7px 22px;font-size:14px}
+ .touch #loading{padding:10px 14px}
+ .touch #fail{font-size:12px;padding:6px}
+ .touch .dialog{padding:3px 2px;font-size:13px}
+ .touch .dialog h2{margin:1px 0 4px;font-size:18px}
+ .touch .dialog .mini{display:none}
+ .touch .dialog .keys{grid-template-columns:1fr 1fr;gap:6px 20px;font-size:12px;margin:5px 0;padding:7px 0}
+ .touch .opts{margin-bottom:4px}
+ .touch .dialog .row{position:sticky;bottom:0;background:#05101cf5;padding:3px 5px;z-index:1}
+ .touch .dialog .row button{min-height:40px;padding:7px 16px}
+}
+@media(orientation:landscape) and (max-height:370px){
+ .touch .title{top:31%}.touch .pre,.touch .mobile{display:none}
+ .touch .start{top:66%}.touch h1{font-size:32px}
+ .touch #menu footer{bottom:1px}
+ .touch #touchDeck{--stick:86px;--fire:72px;--skill:50px}
+ .touch #touchDeck #tNav{bottom:100px;height:40px}
+ .touch #results .numbers{margin:9px auto;padding:6px 0}
+}
+@media(max-height:480px) and (max-width:740px){.touch .mobile{display:none}}
+@media(max-width:355px){.touch #touchDeck{--fire:73px;--skill:50px;--stick:86px}.touch #menu .logo b{font-size:11px}}
+@media(prefers-reduced-motion:reduce){#touchDeck *{transition:none}}

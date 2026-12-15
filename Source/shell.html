@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>地球护卫队 · Earth Guard</title>
+<!--
+Earth Day Map, Earth Night Map, Earth Clouds, Stars + Milky Way, Moon
+Solar System Scope / INOVE, https://www.solarsystemscope.com/textures/
+CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ — shaded in real time.
+Three.js
+/*LICENSE*/
+-->
+<style>
+*{box-sizing:border-box;user-select:none} html,body{margin:0;background:#020408;color:#f0f5fb;overflow:hidden;width:100%;height:100%;font-family:"Bahnschrift","Microsoft YaHei UI","PingFang SC",sans-serif;font-weight:400;-webkit-font-smoothing:antialiased}
+:root{--ice:#acdff8;--dim:#9faebc;--edge:rgba(205,230,255,.32);--g:clamp(23px,4vw,102px);--h:clamp(36px,7vh,116px)}
+canvas,#veil,#menu,#pause,#splash,.bars{position:fixed;inset:0;display:block;width:100%;height:100%}
+#prologue{position:fixed;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;z-index:1;background:#000}
+@media(min-aspect-ratio:16/9){#prologue{height:auto;top:50%;transform:translateY(-50%);max-height:135%}}
+#hud{pointer-events:none;z-index:2}
+#menu{background-image:linear-gradient(0deg,#040810cc,transparent 25%,transparent 82%,#01040955),radial-gradient(ellipse at 50% 47%,#01060b66,transparent 47%),url(data:image/webp;base64,COVER_IMAGE);background-position:center;background-size:cover;z-index:5}
+#menu:after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 10vw #01040988}
+header,footer{position:absolute;left:var(--g);right:var(--g);display:flex;align-items:center;justify-content:space-between;z-index:3;font-size:clamp(11px,.83vw,20px);letter-spacing:.18em;text-shadow:0 1px 4px black}
+header{top:5.3vh}footer{bottom:5.3vh;color:#e0ebf5;gap:20px}
+.logo,.row{display:flex;align-items:center;gap:1.1em}
+.logo svg{width:clamp(33px,3.2vw,72px)}.logo b{font-weight:600;letter-spacing:.25em}
+.mini{font-size:.75em;color:var(--dim);letter-spacing:.26em;line-height:1.5}
+h1,h2,p{margin:0}
+h1{font-size:clamp(42px,5.6vw,155px);letter-spacing:.15em;text-indent:.15em;font-weight:600;line-height:1.13;font-family:"STSong","SimSun","Songti SC",serif;text-shadow:0 0 3vw #7bc5fd55,0 3px 12px #030915}
+.en{font-size:clamp(10px,.83vw,21px);color:#bcd9e9;letter-spacing:.79em;text-indent:.79em;margin-top:1.04em;white-space:nowrap}
+.title{position:absolute;left:50%;top:39%;transform:translate(-50%,-50%);text-align:center;white-space:nowrap}
+.pre{font-size:clamp(10px,.8vw,19px);letter-spacing:.48em;margin-bottom:1.7em;color:#b2cce1}
+.start{position:absolute;top:74%;left:50%;display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-50%);gap:1.15em}
+button,select{outline:0;border:0;font:inherit;letter-spacing:.14em;background:transparent;color:inherit;cursor:pointer;border-radius:0;padding:.4em .3em;transition:color .18s,background .18s}
+button:focus-visible,select:focus-visible{outline:1px solid #aff}
+button:hover,select:hover{color:#98e5ff}
+option{color:#ecf7ff;background:#0a111a}
+.primary{white-space:nowrap;display:inline-flex;justify-content:center;align-items:center;gap:2em;border:1px solid #b6d5e7bc;background:linear-gradient(110deg,#09131ee8,#0a1826c9);box-shadow:0 5px 45px #0206117a;padding:1.08em 2.45em;letter-spacing:.36em;text-indent:.36em;font-weight:500;font-size:clamp(14px,1.07vw,25px);backdrop-filter:blur(9px)}
+.primary:hover{color:#031021;background:#e1f5ff}.primary:disabled{cursor:wait;background:#0a1725b0;color:#bfd6e5}
+.primary svg{width:1.8em}.skip{white-space:nowrap;color:#fff;text-shadow:0 2px 6px #000,0 0 18px #000;font-size:clamp(12px,.88vw,21px);letter-spacing:.21em}
+.ser{font-size:clamp(10px,.74vw,16px);font-variant-numeric:tabular-nums;white-space:nowrap}
+.fine{color:#aac2d5}
+.sep{width:1px;height:1.1em;background:var(--edge)}
+#pause{z-index:7;display:grid;place-items:center;background:#010710ba;backdrop-filter:blur(13px)}
+.dialog{width:min(820px,88vw);padding:clamp(18px,3.1vw,50px);font-size:clamp(12px,1vw,18px);overflow:auto;max-height:94vh}
+h2{font-size:2em;letter-spacing:.22em;margin:.4em 0 .8em}
+.keys{border-top:1px solid var(--edge);border-bottom:1px solid var(--edge);padding:1.45em 0;margin:1.2em 0;display:grid;grid-template-columns:1fr 1fr;gap:1.16em 8%}
+.keys span{color:#bac9d7;display:flex;align-items:center;justify-content:space-between}
+kbd{color:white;font:inherit;font-weight:500;white-space:pre;letter-spacing:.07em}
+.opts{display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25em;gap:.65em;flex-wrap:wrap}
+.tip{font-size:.87em;color:#abc2d5;line-height:1.85}
+#grab{position:fixed;left:50%;bottom:12.7%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;z-index:4;padding:.53em 1em;border:1px solid #94cde077;background:#06111eed;font-size:clamp(12px,.88vw,17px);color:#c3dce8;white-space:nowrap}
+#grab button{color:white;border-bottom:1px solid #a0cfee88}
+.ingame.unlocked{cursor:auto}
+#view{outline:none;touch-action:none}
+#fps{position:fixed;right:1.8%;top:2.5%;pointer-events:none;letter-spacing:.08em;font-size:clamp(11px,.83vw,22px);color:#cef5e8;text-shadow:0 1px 4px black;z-index:3;font-variant-numeric:tabular-nums}
+#loading{width:min(86vw,clamp(350px,29vw,560px));padding:clamp(15px,1.23vw,25px) clamp(18px,1.6vw,30px);background:linear-gradient(110deg,#050e19ec,#091421d6);border-block:1px solid #bedef149;backdrop-filter:blur(11px);box-shadow:0 6px 28px #0004}
+.loadline{display:flex;align-items:center;justify-content:space-between;gap:8px;white-space:nowrap;font-size:clamp(13px,1vw,19px);letter-spacing:.13em}
+#loadPct{font-size:1.25em;letter-spacing:.045em;font-variant-numeric:tabular-nums;color:#dbf4ff}
+#loadTrack{height:4px;margin:12px 0 10px;background:#718da355}
+#loadFill{display:block;width:100%;height:100%;background:linear-gradient(90deg,#72b6dc,#dbf7ff);transform-origin:left;transform:scaleX(0);box-shadow:0 0 11px #6fbaff99;transition:transform .16s linear}
+.loadsub{letter-spacing:.04em;font-size:clamp(11px,.78vw,15px);color:#b8d2e5;font-variant-numeric:tabular-nums}
+#retrySlow{opacity:0;visibility:hidden;position:absolute;top:calc(100% + 10px);text-align:center;text-decoration:none;color:#d4eef9;font-size:13px;white-space:nowrap;text-shadow:0 1px 5px black;animation:slowBoot .4s 9s forwards}
+#loading[hidden]+#retrySlow{display:none}
+@keyframes slowBoot{to{opacity:1;visibility:visible}}
+#retry,#notice{font-size:clamp(12px,.82vw,16px)}
+#notice{color:#e7f5ff;letter-spacing:.07em;text-shadow:0 1px 5px #000;background:#05101aca;padding:.37em .75em;white-space:nowrap}
+#fail{width:min(80vw,520px);text-align:center;color:#ffddce;background:#210f12c9;padding:1em;line-height:1.45;font-size:15px;overflow-wrap:anywhere}
+@media(prefers-reduced-motion:reduce){#loadFill{transition:none}}
+@media(max-height:620px){.start{gap:7px}#loading{padding:10px 15px}#loadTrack{margin:7px 0}}
+#results{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:linear-gradient(92deg,#010815d9,#03112270,#010813e3);backdrop-filter:blur(6px)}
+#results section{text-align:center;max-width:92vw}
+#results h2{font-family:SimSun,serif;font-size:clamp(34px,5.2vw,104px);font-weight:500}
+#results .numbers{display:flex;justify-content:space-around;align-items:center;gap:4vw;padding:1.8rem 2.4vw;margin:2.6rem auto;border-block:1px solid #93b4ce59;color:var(--ice);letter-spacing:.13em;font-size:14px}
+.numbers b{display:block;font:400 clamp(27px,2.6vw,56px) Bahnschrift,sans-serif;color:white;margin:.5rem 0}
+#results .row{justify-content:center}.mobile{display:none}
+button:focus-visible{outline-offset:3px}
+select{appearance:none;padding-right:1.68em;background:linear-gradient(45deg,transparent 50%,#bdd5e9 50%) right .83em center/6px 6px no-repeat,linear-gradient(135deg,#bdd5e9 50%,transparent 50%) right .45em center/6px 6px no-repeat}
+header,footer,.skip,.ser{font-size:clamp(14px,.94vw,20px)}
+#guide{font-size:inherit}
+@media(max-width:625px){.logo .mini,.optional,.ser .fine{display:none}.logo b{letter-spacing:.04em}.logo{gap:6px}.row{gap:5px}.ser{display:none}footer{justify-content:center}.keys{grid-template-columns:1fr}.dialog{font-size:14px}#results .numbers{gap:2vw;padding-inline:0}.dialog .row{flex-wrap:wrap}.start{top:67%}}
+[hidden]{display:none!important}
+.ingame{cursor:none}
+@media(max-width:780px),(max-height:510px){.optional{display:none}.row{gap:.45em} .keys{gap:9px 25px}.pre{margin-bottom:.8em} .title{top:36%} .start{top:71%}.primary{padding:.78em 1.65em}.dialog{padding:12px}footer,header{font-size:10px}.dialog h2{font-size:18px}}
+/*TOUCH_CSS*/
+.touch .desk,.deskOnly{display:none}
+html:not(.touch) .deskOnly{display:block}
+/*BRIDGE_CSS*/
+@media(prefers-reduced-motion:reduce){.sig,.sig *{animation:none!important;transition:none!important}}
+
+</style></head>
+<body>
+<canvas id="view" tabindex="-1" aria-label="应龙号飞行视角"></canvas>
+<div id="grab" hidden><span id="grabText">鼠标未锁定</span><button id="grabButton">点击锁定鼠标</button></div><video id="prologue" data-phone="" data-size="MOVIE_BYTES" data-src="PROLOGUE_URL" hidden muted playsinline webkit-playsinline preload="auto" disablepictureinpicture disableremoteplayback aria-hidden="true"></video><canvas id="hud"></canvas><div id="fps" hidden></div>
+<div id="touchDeck" aria-label="触屏飞行控制">
+ <button id="tPause" class="dial" aria-label="暂停"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3.2"/></svg></button>
+ <button id="tSkip">跳过序章</button>
+ <div id="pilotDeck" hidden>
+  <button id="tCam" class="dial" aria-label="切换视角"><svg viewBox="0 0 24 24"><path d="M3 8V4h5m8 0h5v4m0 8v4h-5M8 20H3v-4"/><circle cx="12" cy="12" r="4"/></svg></button>
+  <button id="tMap" aria-label="切换战术地图" aria-pressed="false"></button>
+  <div id="stick"><svg viewBox="0 0 100 100"><path d="M44 14l6-6 6 6m-12 6 6-6 6 6M85 44l6 6-6 6m-29 29-6 6-6-6M15 56l-6-6 6-6"/></svg><i></i></div>
+  <button id="tNav" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 3l8 17-8-4-8 4Z"/></svg><span>接近</span></button>
+  <button id="tDash" class="dial ability" aria-label="闪跃"><svg viewBox="0 0 24 24"><path d="M4 16l8-7 8 7M4 10l8-7 8 7M7 20l5-4 5 4"/></svg><span>闪跃</span></button>
+  <button id="tUlt" class="dial ability" aria-label="天穹断裂"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6M9 12l3-4 3 4-3 4Z"/></svg><span>天穹</span></button>
+  <button id="tFire" class="dial" aria-label="按住锁定连射"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="15"/><path d="M24 2v13m0 18v13M2 24h13m18 0h13"/><circle cx="24" cy="24" r="3" fill="currentColor"/></svg><span>开火</span></button>
+ </div>
+</div>
+<div id="menu">
+<header>
+<div class="logo"><svg viewBox="0 0 60 43" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="30" cy="22" r="17"/><path d="M1 12L22 19 30 1 38 19 59 12 40 26 30 22 20 26Z" fill="currentColor" stroke="none"/><path d="M8 22L21 30 30 26 39 30 52 22 M30 26V43"/></svg><div><b>地球护卫队</b><div class="mini">EARTH GUARD</div></div></div>
+<div class="row"><button id="guide">操作指南</button><i class="sep"></i><button id="fullscreen">全屏</button></div></header>
+<div class="title"><div class="pre">近地轨道防御战</div><h1>地球护卫队</h1><div class="en">EARTH GUARD</div></div>
+<p class="brief desk">2187 年，地球与弥罗星的跃迁航道谈判破裂。<br>弥罗舰队夺取了两星共建的星门。<b>断环号</b>已抵达近地轨道。<br>护住<strong>昆仑号</strong>，在敌舰穿过最后一道防线前击穿它的护盾。</p>
+<div class="start">
+<div id="loading">
+<div class="loadline"><span id="loadStage" role="status">正在连接舰队</span><b id="loadPct">0%</b></div>
+<div id="loadTrack" role="progressbar" aria-label="游戏加载进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="loadFill"></i></div>
+<div class="loadline loadsub"><span id="loadHint">准备游戏资源</span><span id="loadData"></span></div>
+</div>
+<a id="retrySlow" href="">加载过慢？重新连接</a>
+<div id="fail" role="alert" hidden></div>
+<button class="primary" id="retry" hidden>重新加载</button>
+<button id="launch" class="primary" disabled hidden><span id="ready">进入序章</span></button><button class="skip" id="jump" hidden>跳过序章 · 直接跃迁</button><p id="notice" hidden></p></div>
+<p class="mobile">左手移动　右手转向　按住开火自动锁定</p><footer><div class="row ser"><span>2187 <span class="fine">/</span> 09 <span class="fine">/</span> 17</span><i class="sep optional"></i><span class="optional">LOW EARTH ORBIT</span></div><div class="row"><span class="fine">画质</span><select aria-label="画质" id="quality"></select><i class="sep"></i><button id="mute">音效 开</button></div></footer></div>
+<template id="bridge">
+<header>
+ <div class="logo"><svg class="" viewBox="0 0 60 49" width="55" height="45.099999999999994" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><circle cx="30" cy="23" r="19" fill="none" stroke-width="1.6"/><path d="M0 12 22 19 30 3 38 19 60 12 40 26 30 22 20 26Z M6 22 20 29 30 25 44 30 54 22 42 35 33 31 30 49 27 31 18 35Z" fill="currentColor" stroke="none"/></svg><b>地球护卫队</b></div>
+ <div class="row tools">
+  <button id="mute" aria-label="全部声音" title="全部声音"><svg class="sound" viewBox="0 0 32 32" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 12H9L16 6V26L9 20H3Z M21 11Q26 16 21 21 M25 7Q34 16 25 25"/></svg><svg class="mute" viewBox="0 0 32 32" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 12H9L16 6V26L9 20H3Z M22 12L30 20 M22 20L30 12"/></svg></button>
+  <button id="settings" title="游戏设置" aria-label="游戏设置" aria-expanded="false" aria-controls="settingsBox"><svg class="options" viewBox="0 0 32 32" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 8H17M23 8H28M4 16H9M15 16H28M4 24H18M24 24H28"/><circle cx="20" cy="8" r="3" fill="none" /><circle cx="12" cy="16" r="3" fill="none" /><circle cx="21" cy="24" r="3" fill="none" /></svg></button>
+  <button id="fullscreen" aria-label="切换全屏" title="切换全屏"><svg class="fullscreen" viewBox="0 0 32 32" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 12V4H12M20 4H28V12M4 20V28H12M20 28H28V20" /></svg></button>
+ </div>
+ <section id="settingsBox" aria-label="游戏设置" hidden>
+  <label>画质<select id="quality" aria-label="画质"></select></label>
+  <label>战斗视角<select id="startCamera"><option value="0">第三人称</option><option value="1">第一人称</option></select></label>
+  <button id="bgm">战斗音乐</button><button id="showFps">帧率显示</button>
+ </section>
+</header>
+<div class="wordmark"><h1 aria-label="地球护卫队"><svg role="img" aria-label="地球护卫队" viewBox="-6 0 675 110"><defs><linearGradient id="silver" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".6" stop-color="#f0f8ff"/><stop offset="1" stop-color="#c5deef"/></linearGradient></defs><g fill="url(#silver)" fill-rule="nonzero" transform="translate(10 0) skewX(-7)"><path d="M3 32H16V8H28V32H39V43H28V76L41 72V85L2 96V83L16 79V43H3Z M46 21H58V87L62 91H100L104 86V80H116V93L107 103H54L46 95Z M35 49L113 22V67L105 76H91L88 65H98L101 62V38L35 61Z M72 4H84V83H72Z" transform="translate(0 0)"/><path d="M4 12H44V23H30V44H42V55H30V79L44 76V87L3 97V85L18 82V55H5V44H18V23H4Z M48 24H116V35H48Z M74 4H87V95L79 103H58L55 91H71L74 88Z M93 5H105L114 19H101Z M49 42H61L71 59H58Z M46 78L71 63V76L46 93Z M102 41H116L100 60H88Z M87 49L98 68L116 81V96L93 80L83 65Z" transform="translate(134 0)"/><path d="M3 24H17V5H29V24H43V35H29V52L44 47V59L29 64V96L22 103H5L2 91H14L17 88V68L2 73V61L17 56V35H3Z M68 4H86L95 18H77Z M50 23H114V67H62L59 86L49 103H34L46 81L50 54Z M63 34V56H101V34Z" transform="translate(268 0)"/><path d="M9 11H109V65L101 74H76L72 61H92L96 57V24H59V91H116V103H2V91H45V24H9Z" transform="translate(402 0)"/><path d="M5 8H48V18L37 42L48 60V82L41 90H25L22 79H33L36 76V64L25 44L35 20H17V104H5Z M72 5H85V32L87 48L99 73L118 103H102L84 74L78 59L71 77L53 103H37L60 70L70 45L72 29Z" transform="translate(536 0)"/></g></svg></h1><div class="english">EARTH GUARD</div></div>
+<p class="story">地球与弥罗星的谈判破裂，敌方舰队已穿越星门。<br>驾驶应龙号，守住地球最后一道防线。</p>
+<div class="start">
+ <button id="launch" disabled hidden>开始行动<svg class="" viewBox="0 0 32 24" width="32" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M1 12H29M19 2 29 12 19 22" stroke-width="2.5"/></svg></button>
+ <button id="jump" hidden><svg class="" viewBox="0 0 19 17" width="19" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M1 2 9 8.5 1 15M9 2 17 8.5 9 15" /></svg>直接参战</button>
+ <p id="notice" hidden></p>
+</div>
+<footer>
+ <div class="row ser"><svg class="orbit" viewBox="0 0 32 32" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><circle cx="16" cy="16" r="11" fill="none" /><ellipse cx="16" cy="16" rx="19" ry="5.7" transform="rotate(-32 16 16)" stroke-width="1.5"/><circle cx="26" cy="5" r="1.6" fill="currentColor" /></svg><b>2187</b><i class="sep"></i>地球近地轨道</div>
+ <button id="guide"><svg class="keyboard" viewBox="0 0 32 32" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><rect x="1" y="6" width="30" height="20" rx="3"/><path d="M6 12h1m4 0h1m4 0h1m4 0h1m4 0h.1M6 16h1m4 0h1m4 0h1m4 0h1m4 0h.1 M10 21h12" /></svg>操作说明</button>
+</footer>
+</template>
+<div id="pause" hidden><div class="dialog">
+<div class="mini">YINGLONG &nbsp; / &nbsp; FLIGHT CONTROL</div><h2 id="heading">飞行控制</h2>
+<div class="tip">守住昆仑号，击破敌方母舰的护盾节点，再摧毁母舰。</div>
+<div class="keys" id="keys"></div>
+<div class="opts"><label>画质 <select aria-label="暂停画质" id="pq"></select></label><button id="pmute"></button><button id="pfps"></button><button id="pfull">切换全屏</button></div>
+<div class="row"><button class="primary" id="resume">返回</button><button id="replay">重播序章</button><button id="home">返回首页</button></div>
+</div></div>
+<div id="results" hidden><section>
+<div class="pre" id="report"></div><h2 id="outcome"></h2>
+<div class="numbers"><div>战斗时间<b id="duration"></b></div><div>友舰撤离<b id="safe"></b></div><div>击破敌舰<b id="kills"></b></div><div>最高连击<b id="best"></b></div></div>
+<div class="row"><button id="again" class="primary">再次出击</button><button id="leave">返回首页</button></div>
+</section></div>
+
+<script>
+if(matchMedia('(pointer:coarse)').matches || (navigator.maxTouchPoints>0 && (matchMedia('(hover:none)').matches || /iPhone|iPad|Android/i.test(navigator.userAgent))) || new URLSearchParams(location.search).get('touch')==='1')document.documentElement.classList.add('touch');
+if(document.documentElement.classList.contains('touch')){
+ document.querySelector('.logo b').textContent='地球轨道舰队';document.querySelector('.logo .mini').textContent='EARTH ORBITAL FLEET';
+ document.title='第十七秒 · SEVENTEEN | 地球轨道保卫战';
+ document.querySelector('.title .pre').textContent='地球轨道保卫战';document.querySelector('h1').textContent='第十七秒';document.querySelector('.title .en').textContent='SEVENTEEN'
+}else{
+ const menu=document.getElementById('menu'),frag=document.getElementById('bridge').content;
+ frag.querySelector('.start').prepend(...menu.querySelectorAll('#loading,#retrySlow,#fail,#retry'));
+ menu.replaceChildren(frag);
+ menu.className='lobby';
+ document.getElementById('pmute').insertAdjacentHTML('afterend','<button id="pmusic"></button>');
+}
+document.getElementById('bridge').remove();
+const retryButton=document.getElementById('retry');
+retryButton.onclick=()=>location.reload();
+window.reportProblem=function(e){
+ const el=document.getElementById('fail');
+ if(!el.hidden)return;
+ document.getElementById('loading').hidden=true;
+ document.getElementById('launch').hidden=true;
+ el.hidden=false;el.textContent=e.userMessage||(/WebGL 2/.test(e.message)?e.message:'游戏未能启动，请检查网络连接后重试。');
+ retryButton.hidden=false;console.error(e)
+};
+window.addEventListener('error',e=>{
+ if(e.target instanceof HTMLScriptElement)reportProblem({userMessage:'游戏程序加载失败，请检查网络连接后重试。'});
+ else if(e.error)reportProblem(e.error)
+},true);
+window.addEventListener("unhandledrejection",e=>reportProblem(e.reason));
+window.maps=TEXTURES;
+/*EXTRA_PC_MAPS*/
+(async()=>{let bytes=Uint8Array.from(atob("APP_CODE"),x=>x.charCodeAt(0));let js=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).text();let s=document.createElement("script");s.textContent=js;document.body.appendChild(s)})().catch(reportProblem);
+</script></body></html>
