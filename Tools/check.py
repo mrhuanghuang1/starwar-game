@@ -41,6 +41,7 @@ def ready(url,mode,w=844,h=390):
  return p,errs
 def desktop(url,name):
  p,errs=ready(url,False,1280,720)
+ p.evaluate("""async()=>{await document.fonts.ready;await Promise.all(document.getAnimations().filter(a=>a.effect.getTiming().iterations!==Infinity).map(a=>a.finished.catch(()=>{})));await new Promise(requestAnimationFrame)}""")
  home=shot(p,name+'-menu')
  p.evaluate("seek(18.4);sim.render();debug.hud.draw(sim,false)")
  pic=shot(p,name+'-game')
