@@ -31,6 +31,14 @@ def ready(url,mode,w=844,h=390):
  p.on('pageerror',lambda e:errs.append(str(e)[:220]))
  p.on('request',lambda r:req.append(r.url.split('/')[-1]))
  p.on('console',lambda m:print('console',m.text[:160]) if m.type=='error' else None)
+ # Compare identical complete WebP responses. Chrome's incremental decode
+ # can round a few pixels differently depending on HTTP chunk boundaries.
+ if not mode and baseline:
+  def deliver_cover(route):
+   response=route.fetch()
+   assert response.status==200 and response.body()==(old/'cover.webp').read_bytes()
+   route.fulfill(response=response)
+  p.route('**/cover.webp',deliver_cover)
  p.goto(url+'#review',wait_until='domcontentloaded',timeout=45000)
  p.wait_for_function("window.debug||document.querySelector('#fail').textContent",timeout=65000)
  print('load',w,p.evaluate("document.querySelector('#fail').textContent || [debug.io.mobile,view.width,view.height,prologue.videoWidth,notice.hidden]"),errs)
@@ -136,7 +144,9 @@ def phone():
  print('touch controls, portrait pause, safe targets, cockpit, warning and damage OK')
  p.context.close()
 with sync_playwright() as pw:
- b=pw.chromium.launch(channel='chrome',headless=True,args=['--enable-gpu','--enable-webgl','--ignore-gpu-blocklist','--disable-background-timer-throttling','--disable-renderer-backgrounding','--autoplay-policy=no-user-gesture-required','--disable-features=CalculateNativeWinOcclusion'])
+ args=['--enable-gpu','--enable-webgl','--ignore-gpu-blocklist','--disable-background-timer-throttling','--disable-renderer-backgrounding','--autoplay-policy=no-user-gesture-required','--disable-features=CalculateNativeWinOcclusion']
+ if '--direct' in sys.argv:args.append('--no-proxy-server')
+ b=pw.chromium.launch(channel='chrome',headless=True,args=args)
  if 'desktop' not in sys.argv:phone()
  if 'phone' not in sys.argv:
   a=desktop(baseline,'reference') if baseline else None
