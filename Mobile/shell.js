@@ -9,6 +9,7 @@ document.querySelector('h1').textContent='地球护卫队';
 document.querySelector('.title .en').textContent='EARTH GUARD';
 document.querySelector('#menu .mobile').textContent='左手移动加速　右手转向开火';
 $('jump').textContent='直接参战';
+$('tFire').setAttribute('aria-label','按住连射，滑动瞄准');
 $('guide').insertAdjacentHTML('beforebegin','<button id="settings" aria-expanded="false" aria-controls="settingsBox">设置</button><i class="sep"></i>');
 $('menu').insertAdjacentHTML('beforeend',`
 <section id="settingsBox" hidden>
@@ -47,7 +48,7 @@ $('pilotDeck').insertAdjacentHTML('beforeend',`
  </button>`);
 $('tCam').ariaLabel='切换驾驶舱与外部视角';
 $('keys').innerHTML=[
- ['左摇杆','前进、倒退、横移'],['推到外圈','加速或侧推'],['右侧滑动','转向瞄准'],['按住开火','锁定连射，滑动微调'],
+ ['左摇杆','前进、倒退、横移'],['推到外圈','加速或侧推'],['右侧滑动','转向瞄准'],['按住开火','手动连射，滑动瞄准'],
  ['闪跃 / 舰技','按住蓄力，松开发动'],['升降键','上下滑升降，横滑翻滚'],
  ['接近 / 返航','自动突进 / 返回补盾'],['换舰','接管另一艘友舰'],
  ['取景框','点按进出座舱，长按换机位'],['雷达','展开或收起战术地图']

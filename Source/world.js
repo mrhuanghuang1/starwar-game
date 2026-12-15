@@ -209,9 +209,9 @@ export class Orbit{
   this.field.reset();this.ray.reset();this.ion=this.jet=this.lateralFX=0;this.hullHint=-10;this.nearHull=FIELD_RADIUS;this.jetSound=-10;
   this.cockpit=false;this.inSeat=false;this.bore=.052;this.mode=0;this.lift=.435;this.dist=1;this.solved=false;this.solvedAt=0;this.score=0;this.rescued=0;this.lost=0;this.chain=0;this.best=0;this.lastKill=-9;
   this.zoom=this.zoomTarget=1;
-  this.target=null;this.lock=null;this.lastCollide=-1;this.contacted=0;
+  this.target=null;this.lastCollide=-1;this.contacted=0;
   this.msg='';this.msgUntil=0;this.rnd=random(715);
-  this.freeUntil=0;this.waitRelease=this.dashCooling=this.ultCooling=false;this.homeHit=-10;this.phase=0;this.phaseAt=OUT;this.startAt=OUT;this.current=this.route=null;
+  this.freeUntil=0;this.dashCooling=this.ultCooling=false;this.homeHit=-10;this.phase=0;this.phaseAt=OUT;this.startAt=OUT;this.current=this.route=null;
   this.pilot=true;this.returning=this.docked=false;this.hurt=0;this.lastDamage=-10;
   const posts=[[0,0,0],[-85,-21,-155],[97,6,-218],[-117,28,-269]];
   this.roster=wing.map((spec,i)=>({alive:true,barrier:spec.shield,ready:0,dashAt:-10,shotAt:0,
@@ -249,18 +249,17 @@ export class Orbit{
    // Halve only the remaining rest. Preserve an active shot and any queued follow-up.
    const rest=Math.max(this.t,this.lastPulse+this.ray.duration+1.55);
    if(!this.ray.followup&&Number.isFinite(this.nextPulse))this.nextPulse-=.5*Math.max(0,this.nextPulse-rest);
-   this.lock=this.target=null;this.ripple=.92;this.s.sound('break');
+   this.target=null;this.ripple=.92;this.s.sound('break');
   }
  }
  travel(home=false){
   if(this.t<OUT||this.solved||this.failed)return;
   this.pilot=home?true:!!this.returning||!this.pilot;this.returning=home;
-  this.lock=null;this.waitRelease=this.io.right;
   this.note(home?'返航补盾   /   昆仑号':this.pilot?'自动突进    /    WASD 接管':'手动航行',1.4)
  }
  turnAround(){
   if(this.t<OUT||this.solved||this.failed||!this.alive)return;
-  this.pilot=this.returning=false;this.lock=null;this.waitRelease=true;
+  this.pilot=this.returning=false;
   this.turnX=this.turnY=0;this.pivotFor=.32+3.1/this.shipSpec.turn;
   this.pivotEnd=this.t+this.pivotFor;this.pivotYaw=this.yaw;this.pivotPitch=this.pitch;
   this.pivotSide=this.io.keys.KeyD?-1:1;this.s.sound('pass',.48)
@@ -353,7 +352,7 @@ export class Orbit{
   this.speed=this.velocity.dot(A.copy(forward).applyQuaternion(this.control));
   this.strafe=this.bank=this.roll=this.wantRoll=this.turnX=this.turnY=this.engineLoad=this.slip=0;
   this.hitsOnHull=[];this.impactAxis.set(0,0,0);this.deflection.set(0,0,0);this.dashGlow=this.ultGlow=-10;this.tookHit=-10;this.hurt=0;
-  this.io.mx=this.io.my=0;this.lock=this.target=null;this.returning=false;this.freeUntil=0;
+  this.io.mx=this.io.my=0;this.target=null;this.returning=false;this.freeUntil=0;
   this.slot=slot;this.shipSpec=spec;this.alive=true;this.dashCooling=this.ultCooling=false;this.barrier=state.barrier;
   this.docked=this.pos.distanceToSquared(this.home.p)<349**2;
   this.skillEnd=this.dashAt=this.ultAt=this.pivotEnd=0;this.lastDash=state.dashAt;this.lastUlt=-15;this.nextSwitch=this.t+2.3;
@@ -388,7 +387,7 @@ export class Orbit{
    }
    return
   }
-  this.alive=this.roster[this.slot].alive=false;this.lock=this.target=null;this.kick=1;this.chain=0;
+  this.alive=this.roster[this.slot].alive=false;this.target=null;this.kick=1;this.chain=0;
   this.ultAt=this.dashAt=this.skillEnd=this.ion=this.jet=0;
   this.fracture(this.me,this.shipSpec.model,true);
   this.destroyedAt=this.t;this.relay=this.spare();
@@ -396,7 +395,7 @@ export class Orbit{
  }
  fail(reason){
   if(this.solved||this.failed)return;
-  this.ray.reset();this.ion=0;this.cancelCharge();this.failed=reason;this.failedAt=this.t;this.pilot=false;this.lock=null;this.transferAt=0;
+  this.ray.reset();this.ion=0;this.cancelCharge();this.failed=reason;this.failedAt=this.t;this.pilot=false;this.transferAt=0;
   this.note(reason,3);this.s.sound('hit')
  }
  note(text,hold=1.64){this.msg=text;this.msgUntil=this.t+hold}
@@ -433,26 +432,9 @@ export class Orbit{
  unleash(){
   const spec=this.shipSpec;
   // Pulses travel independently. Damage is applied at impact, not at keydown.
-  let prim=this.canHit(this.target)?this.target:null;
-  if(this.slot===0&&!prim&&this.bossOpen){
-   const hit=this.aimSurface();
-   if(hit){
-    const part=this.field.hitPart;
-    const local=hit.clone().sub(part.p).applyQuaternion(tempQ.copy(part.rot).invert()).multiplyScalar(1/part.scale);
-    prim={active:true,kind:'surface',part,local,p:hit.clone()}
-   }
-  }
-  if(!prim&&this.canHit(this.current))prim=this.current;
-  const nearby=this.foes.filter(o=>this.canHit(o)&&o!==prim).sort((a,b)=>a.p.distanceToSquared(this.pos)-b.p.distanceToSquared(this.pos));
-  if(prim)nearby.unshift(prim);
-  const targets=nearby.slice(0,this.slot===0?4:1);
-  // A blind release still flies down the reticle. The five pulses share
-  // one facet query so the salvo cannot charge five hull traces per frame.
-  if(!targets.length&&this.slot===0){
-   const end=v(0,this.bore,-1).normalize().applyQuaternion(this.camQ).multiplyScalar(1150).add(this.camP);
-   const hit=this.phase===2&&this.field.intersect(this.muzzle,end);
-   targets.push({active:true,kind:'free',p:hit?hit.clone():end,shielded:!!hit})
-  }
+  // All pulses share a fixed sight line sampled on release. A moving ship can
+  // leave the shot, and an empty reticle never searches for a replacement.
+  const shot=this.castShot();
   const power=this.skillPower;
   this.energy=0;this.ultCooling=true;this.lastUlt=this.t;this.kick=.62*power;this.ripple=.92*power;
   this.roster[this.slot].ready=this.t+spec.cool;this.skillEnd=this.t+spec.duration*power;
@@ -464,8 +446,7 @@ export class Orbit{
   if(this.slot===3){this.jamUntil=this.t+3*power;this.note('星霖修复    /    补充护盾 · 干扰敌机')}
   const salvo=[5,2,2,2][this.slot];
   for(let i=0;i<salvo;i++){
-   const o=targets[i%targets.length];if(!o)break;
-   this.packets.push({o,serial:o.serial,slot:this.slot,side:i%2?1:-1,start:this.t+i*.127,origin:v(),pos:v(),prev:v(),life:0,power:power*(this.slot===0?1.55:1),color:spec.light})
+   this.packets.push({shot,slot:this.slot,side:i%2?1:-1,start:this.t+i*.127,origin:v(),pos:v(),prev:v(),life:0,power:power*(this.slot===0?1.55:1),color:spec.light})
   }
  }
  abilities(t){
@@ -475,29 +456,36 @@ export class Orbit{
   if(this.ultCooling&&this.energy>=.999){this.ultGlow=t;this.s.sound('armed',.82)}
   this.ultCooling=this.energy<.999;
   for(let i=this.packets.length-1;i>=0;i--){
-   const p=this.packets[i],o=p.o;
-   if(!o.active||o.serial!==p.serial||this.solved||this.failed){this.packets.splice(i,1);continue}
+   const p=this.packets[i],shot=p.shot;
+   if(this.solved||this.failed){this.packets.splice(i,1);continue}
    if(t<p.start)continue;
-   if(o.kind==='surface')o.p.copy(o.local).multiplyScalar(o.part.scale).applyQuaternion(o.part.rot).add(o.part.p);
    const owner=p.slot===this.slot?this.me:this.roster[p.slot];
    if(!p.life){
     if(p.slot===this.slot?!this.alive:!owner.alive){this.packets.splice(i,1);continue}
     p.origin.fromArray(wing[p.slot].ports[p.side>0?1:0]).applyQuaternion(owner.rot).add(owner.p);
-    p.life=clamp(o.p.distanceTo(p.origin)/2470,.16,.52);p.pos.copy(p.origin)
+    p.life=clamp(shot.point.distanceTo(p.origin)/2470,.16,.52);p.pos.copy(p.origin);
+    p.arc=v(p.side*21,13,0).applyQuaternion(owner.rot)
    }
    const a=clamp((t-p.start)/p.life);
-   p.prev.copy(p.pos);p.pos.lerpVectors(p.origin,o.p,a);
-   p.pos.add(A.set(p.side*21,13,0).multiplyScalar(s(pi*a)).applyQuaternion(owner.rot));
+   p.prev.copy(p.pos);p.pos.lerpVectors(p.origin,shot.point,a);
+   p.pos.addScaledVector(p.arc,s(pi*a));
    if(a>=1){
     this.packets.splice(i,1);
-    if(o.kind==='surface')this.hullHit(o.part,o.p,p.power,true);
-    else if(o.kind!=='free')this.strike(o,p.power,true,true,p.origin);
-    else if(o.shielded&&!this.bossOpen){this.capitalHit(this.boss,p.power*.24,o.p);this.s.sound('shield',.59)}
-    else this.boom(o.p,6.9,.41,.53)
+    const o=shot.object;
+    if(o&&o.active!==false&&o.serial===shot.serial){
+     const contact=this.r.trace?.(o.hull,o.p,o.rot,o.scale,shot.origin,shot.point,true);
+     if(contact){
+      contact.multiplyScalar(o.scale).applyQuaternion(o.rot).add(o.p);
+      if(contact.distanceToSquared(shot.point)<=(o.hit||42)**2){
+       this.resolveHit(o,contact,p.power,true);
+       continue
+      }
+     }
+    }
+    this.boom(shot.point,6.9,.41,.53)
    }
   }
  }
- inCone(o,rad){let d=A.subVectors(o.p,this.pos).normalize().dot(B.copy(forward).applyQuaternion(this.control));return d>rad}
  boom(pos,r=7,life=1.36,boost=1,vel=null){
   let o=this.ex[this.xp++%this.ex.length];o.p.copy(pos);o.v.copy(vel||zero);o.r=r;o.life=life;o.born=this.t;o.seed=this.rnd();o.power=boost;
   return o
@@ -525,7 +513,7 @@ export class Orbit{
   if(this.solved||this.failed)return;
   this.fracture(this.reactor,'reactor');
   this.endCam=this.camP.clone();this.endRot=this.camQ.clone();
-  this.ray.reset();this.ion=0;this.cancelCharge();this.solved=true;this.solvedAt=this.t;this.kick=1;this.pilot=false;this.ripple=1;this.s.sound('ultimate');this.lock=null;
+  this.ray.reset();this.ion=0;this.cancelCharge();this.solved=true;this.solvedAt=this.t;this.kick=1;this.pilot=false;this.ripple=1;this.s.sound('ultimate');
   this.current=this.route=this.target=null;this.boss.active=this.body.active=this.reactor.active=false;this.nextPulse=Infinity;this.lastPulse=-100;
   for(let j=0;j<24;j++){
    const a=j*2.4;
@@ -559,7 +547,6 @@ export class Orbit{
    if(!n.hp){
     n.active=false;this.brokenNodes++;
     this.boom(n.p,68,2.18,1.19);this.s.sound('break',.7);
-    if(this.lock===n)this.lock=null;
     if(this.target===n)this.target=null;
     const next=this.closestNode(this.pos);
     if(!next)this.changePhase(3);
@@ -578,7 +565,6 @@ export class Orbit{
   if(!this.reactor.active&&hull.hp<=this.reactor.max+1e-7){
    this.exposedAt=this.t;this.reactor.active=true;
    this.current=this.route=this.reactor;
-   if(this.lock===hull)this.lock=null;
    this.ripple=.66;this.s.sound('break',.84);this.boom(this.reactor.p,58,1.41,1.12);
    this.note('反应堆暴露    /    弱点伤害 ×'+WEAK_MULTIPLIER,2.8)
   }
@@ -598,16 +584,12 @@ export class Orbit{
   this.damageBody(damage,true);
   return hit
  }
- impact(o,charged=false,from=this.muzzle){
-  const k=o.scale||1,r=this.rnd,core=o.kind==='reactor',capital=core||o.kind==='node';
-  const center=o.p,ray=from.clone(),guess=center.clone();
-  // Trace against the visible facets, then keep the gouge in hull space.
-  guess.add(A.set(r()-.5,r()-.5,r()-.5).multiplyScalar(k*(capital?1.28:4)));
-  let local=this.r.trace?.(o.hull,center,o.rot,k,ray,guess);
-  if(!local)local=ray.sub(center).normalize().applyQuaternion(tempQ.copy(o.rot).invert()).multiplyScalar(capital?1.21:1.38);
-  const radius=(capital?.23:.7)*(charged?1.55:1)*(.77+r()*.44);
-  const hit=local.clone().multiplyScalar(k).applyQuaternion(o.rot).add(center);
-  if(!capital&&o.hp>0){
+ impact(o,charged,point){
+  const k=o.scale||1,r=this.rnd;
+  const local=point.clone().sub(o.p).applyQuaternion(tempQ.copy(o.rot).invert()).multiplyScalar(1/k);
+  const radius=.7*(charged?1.55:1)*(.77+r()*.44);
+  const hit=point;
+  if(o.hp>0){
    o.wounds=[{local,radius:-(this.t+1),at:this.t}];this.s.sound('shield',.39);return hit
   }
   if(o.wounds?.[0]?.radius<0)o.wounds=[];
@@ -617,24 +599,21 @@ export class Orbit{
   this.s.sound('impact',charged?.92:.67,clamp((hit.x-this.pos.x)/760,-.55,.55));
   return hit
  }
- strike(o,power,player=false,charged=false,from=this.muzzle){
+ strike(o,power,player=false,charged=false,point=null){
   if(!o?.active||this.solved||this.failed)return;
   const small=o.kind==='alien'||o.kind==='support';
   if(player)this.hitWeak=false;
   if(o===this.body||o===this.reactor){
    if(!player){this.damageBody(power,false);return o.p}
-   const end=o===this.body?this.boss.p:o.p;
-   const hit=this.field.intersect(from,end);
-   if(hit)return this.hullHit(this.field.hitPart,hit,power,charged);
-   return
+   return point?this.hullHit(o,point,power,charged):null
   }
   if(!small&&o.kind!=='node')return;
   let spot=o.p;
   if(player){
    if(o.kind==='node'){
-    spot=this.field.intersect(from,o.p,o)||o.p;
+    spot=point;
     this.field.ripple(spot,this.t);this.s.sound('shield',charged?.81:.56)
-   }else spot=this.impact(o,charged,from);
+   }else spot=this.impact(o,charged,point);
    this.hitmark=.18;this.heat=.23;this.hits++;
    if(!small)power*=mix(2.35,1.28,clamp((o.p.distanceTo(this.pos)-485)/665));
    this.hitTime=this.t;this.hitValue=power;this.hitCapital=!small
@@ -656,7 +635,6 @@ export class Orbit{
    this.hitmark=.24;this.kick=.38
   }
   this.fracture(o,o.hull);
-  if(this.lock===o)this.lock=null;
   if(this.target===o)this.target=null;
   return spot
  }
@@ -675,54 +653,66 @@ export class Orbit{
   }
   return best||this.current
  }
- selectTarget(wide){
-  let pick=null,best=Infinity;
-  const inverse=tempQ.copy(this.camQ).invert();
+ // Passive reticle feedback only. Never use this marker to direct a shot.
+ underReticle(){
+  const dir=D.set(0,this.bore,-1).normalize().applyQuaternion(this.camQ);
+  let pick=null,nearest=Infinity;
   for(const o of this.actors){
-   if(o===this.body&&(!wide||this.reactor.active))continue;
-   if(!this.canHit(o))continue;
-   A.subVectors(o.p,this.camP).applyQuaternion(inverse);
-   if(A.z>-2)continue;
-   const angle=Math.hypot(A.x/-A.z,A.y/-A.z-this.bore),margin=Math.min(.23,o.hit/-A.z);
-   if(angle>margin+(wide?.58:o.kind==='alien'?.082:.043))continue;
-   const d=(angle+.044-.09*margin)*(o===this.current?.53:1)+.00002*-A.z;
-   if(d<best){best=d;pick=o}
+   if(o===this.body||!this.canHit(o))continue;
+   A.subVectors(o.p,this.camP);
+   const depth=A.dot(dir);
+   if(depth<=0||depth>=nearest||A.lengthSq()-depth*depth>o.hit*o.hit)continue;
+   pick=o;nearest=depth
   }
-  if(!wide||this.returning)return pick;
-  if(this.canHit(this.current)&&(!pick||pick.kind!=='alien'||best>.135))return this.current;
-  if(pick)return pick;
-  return this.canHit(this.route)?this.route:null
+  return pick
  }
- aimSurface(){
-  H.set(0,this.bore,-1).normalize().applyQuaternion(this.camQ).multiplyScalar(1150+this.camP.distanceTo(this.pos)).add(this.camP);
-  if(this.phase<2||this.boss.p.distanceToSquared(this.pos)>3800**2)return null;
-  const hit=this.field.intersect(this.camP,H);
-  return hit&&hit.distanceToSquared(this.pos)<=1150**2?hit:null
+ castShot(){
+  const origin=this.camP.clone(),dir=D.set(0,this.bore,-1).normalize().applyQuaternion(this.camQ);
+  const offset=origin.distanceTo(this.pos);
+  let object=null,point=null,dist=1510+offset;
+  // Use the exact same ray as the visible reticle. Only perform mesh tests
+  // on trigger pulls, after a cheap bounding-sphere rejection.
+  if(this.phase>=2&&this.boss.p.distanceToSquared(this.pos)<=3800**2){
+   const surface=this.field.intersect(origin,H.copy(origin).addScaledVector(dir,1150+offset));
+   if(surface&&surface.distanceToSquared(this.pos)<=1150**2){
+    point=surface.clone();object=this.field.hitPart;dist=origin.distanceTo(point)
+   }
+  }
+  H.copy(origin).addScaledVector(dir,1510+offset);
+  for(const o of this.foes){
+   if(!this.inRange(o)||this.t<o.depart)continue;
+   const rel=A.subVectors(o.p,origin),depth=rel.dot(dir),radius=o.scale*16;
+   if(depth<=0||depth>dist+radius||rel.lengthSq()-depth*depth>radius*radius)continue;
+   const local=this.r.trace?.(o.hull,o.p,o.rot,o.scale,origin,H,true);
+   if(!local)continue;
+   const hit=local.multiplyScalar(o.scale).applyQuaternion(o.rot).add(o.p);
+   const range=origin.distanceTo(hit);
+   if(range<dist){dist=range;point=hit;object=o}
+  }
+  if(!point)point=origin.clone().addScaledVector(dir,1150+offset);
+  return {origin,point,object,serial:object?.serial}
+ }
+ resolveHit(o,point,power,charged=false){
+  if(o.kind==='alien'||o.kind==='node')return this.strike(o,power,true,charged,point);
+  if(this.bossOpen)return this.hullHit(o,point,power,charged);
+  const before=this.boss.hp;
+  this.s.sound('shield',charged?.59:.51);
+  this.capitalHit(this.boss,power*.24,point);
+  this.hitValue=before-this.boss.hp;this.hitmark=.13;this.hitTime=this.t;this.hitCapital=true;
+  if(this.t-this.hullHint>5&&!this.bossOpen){this.note('瞄准金色节点    /    击穿护盾',1.47);this.hullHint=this.t}
+  return point
  }
  fire(){
   const spec=this.shipSpec,high=this.slot===1&&this.skillEnd>this.t;
   this.shots++;this.cd=spec.cadence*(high?.55:1);this.recoil=this.slot===2?1.36:this.slot===1?.56:1;this.kick=.27*this.recoil;
   this.s.sound(spec.voice,high?.49:.78,this.shots%2?-.16:.16);
-  const o=this.target;
-  let hit=this.canHit(o)?this.strike(o,spec.power,true):null;
-  if(!hit){
-   const surface=this.aimSurface();
-   if(surface){
-    if(this.bossOpen)hit=this.hullHit(this.field.hitPart,surface,spec.power);
-    else{
-     hit=surface;this.s.sound('shield',.51);
-     const direct=this.field.hitPart?.kind==='node'?this.field.hitPart:null,before=this.boss.hp;
-     this.capitalHit(this.boss,spec.power*(direct?1:.24),surface,direct);
-     this.hitValue=before-this.boss.hp;this.hitmark=.13;this.hitTime=this.t;this.hitCapital=true;
-     if(!direct&&this.t-this.hullHint>5&&!this.bossOpen){this.note('瞄准金色节点    /    击穿护盾',1.47);this.hullHint=this.t}
-    }
-   }
-  }
+  const {object,point}=this.castShot();
+  if(object)this.resolveHit(object,point,spec.power);
   const mount=this.slot===1?this.shots%2:-1;
   for(let i=0;i<2;i++){
    if(mount>=0&&mount!==i)continue;
    this.port(A,i);
-   this.lance(A,hit||H,this.slot===2?1.52:high?.77:1,0,!hit,this.slot,i)
+   this.lance(A,point,this.slot===2?1.52:high?.77:1,0,!object,this.slot,i)
   }
  }
  port(out,i){
@@ -793,7 +783,6 @@ export class Orbit{
   if(this.phase<2&&(this.pos.distanceTo(this.boss.p)<1940||this.nodes.some(n=>this.inRange(n))))this.changePhase(2);
   if(this.bossOpen)this.current=this.reactor.active?this.reactor:this.body;
   else{
-   if(this.lock?.kind==='node'&&this.lock.active)this.focusId=this.lock.id;
    this.current=this.nodes[this.focusId];
    if(!this.current.active||this.phase>=2&&!this.inRange(this.current)){
     this.current=this.closestNode(this.pos);this.focusId=this.current.id
@@ -810,7 +799,6 @@ export class Orbit{
   this.updateWing(t,dt);
   this.fleet.step(this,dt,u);
   this.route=this.priority();
-  if(this.lock&&!this.canHit(this.lock))this.lock=null;
   this.ray.step(this,t,axis);
   this.exchange.update(t,this);
  }
@@ -818,7 +806,6 @@ export class Orbit{
   let io=this.io,key=io.keys,inputAxis=(a,b)=>Number(!!key[a])-Number(!!key[b]);
   const spec=this.shipSpec,hot=this.slot===1&&this.skillEnd>t,throttle=hot?1.32:1;
   const side=inputAxis('KeyD','KeyA'),turning=this.pivotEnd>t;
-  if(!io.right){this.lock=null;this.waitRelease=false}
   if(side||key.KeyW||key.KeyS||key.KeyC||key.KeyX||key.ShiftLeft||key.ShiftRight){this.pilot=this.returning=false}
   if(turning){
     const f=ease(0,1,1-(this.pivotEnd-t)/this.pivotFor);
@@ -831,7 +818,8 @@ export class Orbit{
     this.yaw-=this.turnX*rate;this.pitch=clamp(this.pitch-this.turnY*rate,-1.49,1.49);
     this.turnX*=1-rate;this.turnY*=1-rate;
     if(Math.abs(io.mx)+Math.abs(io.my)>1)this.freeUntil=t+1.17;
-    const course=io.right&&!this.waitRelease&&this.lock?.active?this.lock:this.pilot&&t>=this.freeUntil?this.returning?this.home:this.phase===0?null:this.current:null;
+    // Route assistance still moves the ship. It cannot steer the sight onto an enemy.
+    const course=this.pilot&&this.returning&&t>=this.freeUntil&&!io.left&&!io.tapped&&!this.ultAt?this.home:null;
     if(course){
      const rel=A.subVectors(course.p,this.pos),delta=Math.atan2(-rel.x,-rel.z)-this.yaw;
      const aimRate=1-Math.exp(-dt*(3.28+spec.turn*.31));
@@ -923,11 +911,7 @@ export class Orbit{
   }else{io.tapped=false;io.mx=io.my=0;this.drive=.012+.135*ease(12.72,14.81,t)}
   this.camera(t);
   if(t>=OUT&&live&&!this.transferAt&&!this.failed){
-   if(io.right&&!this.waitRelease&&this.pivotEnd<=t&&!this.lock){
-    this.lock=this.selectTarget(true);
-    if(this.lock)this.s.sound('lock')
-   }
-   this.target=this.lock&&this.canHit(this.lock)&&this.inCone(this.lock,.963)?this.lock:this.selectTarget(false);
+   this.target=this.underReticle();
    if((io.left||io.tapped)&&!this.cd&&!this.ultAt)this.fire();io.tapped=false;
   }
   if(t>=OUT){

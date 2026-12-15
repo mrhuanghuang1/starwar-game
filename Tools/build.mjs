@@ -1,7 +1,7 @@
 import {build} from 'esbuild';
 import {readFileSync,writeFileSync,statSync} from 'node:fs';
 import {mobile} from './verify.mjs';
-// Bundle for the existing phone-only URL. Source files and the PC bundle are immutable.
+// Bundle for the existing phone-only URL. PC releases are built and pinned separately.
 // Fail closed if the integration points of the original V17 UI ever change.
 function section(s,from,until,body=''){
   const a=s.indexOf(from),b=s.indexOf(until,a+from.length);

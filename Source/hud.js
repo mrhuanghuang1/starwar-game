@@ -259,7 +259,7 @@ export function display(el,mobile=false){
  }
  function centerHud(g,low,bar){
   const t=g.t,cam=g.r.cam,ix=origin,y=h*(.5-g.bore*.5/g.r.u.tanFov.value),spec=g.shipSpec;
-  const aim=g.target,tracked=g.lock||aim,obj=g.route;
+  const aim=g.target,tracked=aim,obj=g.route;
   if(g.home.active)beacon(g,cam,g.home,true);
   if(g.phase<2&&g.boss.active)beacon(g,cam,g.boss,false);
   threats(g,cam,tracked);
@@ -297,11 +297,11 @@ export function display(el,mobile=false){
       path([xx+i*(size-14),yy+j*half,xx+i*size,yy+j*half,xx+i*size,yy+j*(half-14)],c,2.55);
      bar(xx-39,yy-half-15,78,4,tracked.hp/tracked.max,c);
      if(!tracked.hp)word('已破盾',xx,yy-half-33,15,'#ff9a83','center',600);
-     const label=(g.lock?'锁定   ':'')+(small?'':tracked.name+(tracked===g.reactor?' ×5':'')+'   ')+(distance*.0173).toFixed(1)+' km';
+     const label=(small?'':tracked.name+(tracked===g.reactor?' ×5':'')+'   ')+(distance*.0173).toFixed(1)+' km';
      word(label,clamp(xx,105,w-105),yy+half+26,18,white,'center',550,.8)
     }
   }
-  const guide=g.phase>=2||!aim&&!g.lock&&obj?.kind==='alien'&&!g.inRange(obj);
+  const guide=g.phase>=2||!aim&&obj?.kind==='alien'&&!g.inRange(obj);
   if(guide&&obj?.active&&obj.kind!=='node'&&obj!==tracked&&obj!==g.home&&!g.returning){
     let [x1,y1,ok]=locate(obj.p,cam),gap=obj.p.distanceTo(g.pos);
     const yy=clamp(y1,141,h-(g.inSeat?325:191));

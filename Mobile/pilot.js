@@ -15,7 +15,7 @@ export function createTouch({io,ship,playing,onPause,skip,cameraMode}){
    const f=pointers.get(id);if(!f)return;
    pointers.delete(id);occupied.delete(f.key);f.button?.classList.remove('pressed');
    if(f.key==='stick')center();
-   if(f.key==='tFire'){io.left=io.right=false;if(cancel)io.tapped=false}
+   if(f.key==='tFire'){io.left=false;if(cancel)io.tapped=false}
    if(f.key==='tLift')io.keys.KeyX=io.keys.KeyC=false;
    if(cancel&&ship()){
      if(f.key==='tDash')ship().dashAt=0;
@@ -28,7 +28,7 @@ export function createTouch({io,ship,playing,onPause,skip,cameraMode}){
  }
  function clear(){
    for(const id of pointers.keys())release(id);
-   center();io.keys.KeyX=io.keys.KeyC=io.left=io.right=io.tapped=false;
+   center();io.keys.KeyX=io.keys.KeyC=io.left=io.tapped=false;
    io.mx=io.my=0;toggleMap(false);panel.reset()
  }
  function resize(){
@@ -65,7 +65,7 @@ export function createTouch({io,ship,playing,onPause,skip,cameraMode}){
      if(Math.hypot(x-cx,y-cy)<r){f.x=cx;f.y=cy}
      else stick.style.transform='translate('+(x-cx)+'px,'+(y-cy)+'px)';
      f.r=r*.72;stick.classList.add('active');steer(f,x,y);
-   }else if(key==='tFire')io.tapped=io.left=io.right=true;
+   }else if(key==='tFire')io.tapped=io.left=true;
    else if(key==='tDash')g.jump();
    else if(key==='tUlt')g.fireUltimate();
  }

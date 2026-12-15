@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id);
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
 export const touchGuide=[
  ['移动与倒退','左下拖动'],['高速推进','左杆推到底'],
- ['调整方向','右侧滑动'],['锁定连射','按住开火'],
+ ['调整方向','右侧滑动'],['手动连射','按住开火'],
  ['自动航行','点接近'],['脱离自动航行','推动左杆'],
  ['空间闪跃','点闪跃'],['左右翻滚','从闪跃横滑'],
  ['天穹断裂','点天穹'],['战术地图','点雷达'],
@@ -28,12 +28,12 @@ export function createTouch({io,ship,playing,onPause,skip}){
   fingers.delete(id);owners.delete(f.key);
   f.button?.classList.remove('pressed');
   if(f.key==='stick')center();
-  if(f.key==='tFire')io.left=io.right=false;
+  if(f.key==='tFire')io.left=false;
  }
  function clear(){
   for(let id of fingers.keys())release(id);
   io.keys.Tab=false;io.mx=io.my=0;io.tapped=false;
-  io.right=io.left=false;center();pressed(map,false);lastUpdate=-1;
+  io.left=false;center();pressed(map,false);lastUpdate=-1;
  }
  function resize(){
    clear();short=Math.min(innerWidth,innerHeight);
@@ -68,7 +68,7 @@ export function createTouch({io,ship,playing,onPause,skip}){
     else stick.style.transform='translate('+(x-cx)+'px,'+(y-cy)+'px)';
     stickRadius=r*.72;stick.classList.add('active');moveStick(f,x,y)
   }else if(key==='tFire'){
-    io.left=io.right=io.tapped=true;
+    io.left=io.tapped=true;
   }else if(key==='tUlt')ship().fireUltimate()
  }
  function move(e){

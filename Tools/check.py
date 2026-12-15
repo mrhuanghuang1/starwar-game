@@ -23,6 +23,30 @@ old=base.parent/'yinglong17'/'dist'
 baseline=serve(old) if old.exists() else None
 def shot(p,title):
  return p.screenshot(path=out/(title+'.png'),scale='css')
+def manual_fire(p):
+ # Isolate a ship just off the sight but inside the old assist cone.
+ result=p.evaluate("""()=>{
+  seek(18.4);
+  const g=sim,o=g.foes[0],check=(ok,why)=>{if(!ok)throw Error(why)};
+  for(const x of g.foes)x.active=false;
+  g.camP.setScalar(0);g.pos.setScalar(0);g.camQ.identity();g.bore=0;
+  Object.assign(o,{active:true,hull:'alien',hp:12,scale:1,hit:5.3,depart:0});
+  o.rot.identity();o.p.set(23,0,-400);g.current=g.route=g.target=o;
+  g.fire();check(o.hp===12 && g.beams[g.bp-1].miss,'off-axis shot hit');
+  check(g.beams[g.bp-1].end.x===0&&!g.underReticle(),'shot bent toward neighbor');
+  g.skillPower=1;g.unleash();
+  check(g.packets.length===5&&g.packets.every(p=>!p.shot.object&&p.shot.point.x===0),'automatic skill selection');
+  g.abilities(g.t+1.3);check(o.hp===12,'blind skill hit');
+  o.p.x=0;g.fire();check(o.hp===11&&!g.beams[g.bp-1].miss,'center shot missed');
+  g.unleash();const point=g.packets[0].shot.point.clone();
+  o.p.x=55;g.abilities(g.t+.25);
+  check(g.packets.every(p=>p.shot.point.equals(point)),'pulse tracked moving ship');
+  g.abilities(g.t+1.3);check(o.hp===11,'moving ship hit outside original ray');
+  o.p.x=0;g.unleash();g.abilities(g.t+1.3);
+  check(o.hp<11,'aimed skill did not hit');
+  return [g.io.mobile?'phone':'desktop',g.shots,g.hits]
+ }""")
+ print('manual aim OK',result)
 def ready(url,mode,w=844,h=390):
  ctx=b.new_context(viewport={'width':w,'height':h},device_scale_factor=2 if mode else 1,
    has_touch=mode,is_mobile=mode,**({'user_agent':'Mozilla/5.0 (iPhone; CPU iPhone OS 17_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.2 Mobile/15E148 Safari/604.1'} if mode else {}))
@@ -54,7 +78,12 @@ def desktop(url,name):
  p.evaluate("seek(18.4);sim.render();debug.hud.draw(sim,false)")
  pic=shot(p,name+'-game')
  assert not p.evaluate("!!document.querySelector('#electric')")
+ if name!='reference':manual_fire(p)
  p.evaluate('debug.run(true);sim.step(18.5,0)')
+ if name!='reference':
+  p.mouse.down(button='right');p.wait_for_timeout(115)
+  assert p.evaluate('!sim.lock&&!debug.io.right&&!sim.shots')
+  p.mouse.up(button='right')
  p.keyboard.down('d');p.keyboard.down('Shift');p.keyboard.down('Space')
  p.mouse.down();p.mouse.move(411,203);p.wait_for_timeout(145)
  assert p.evaluate("!!(sim.dashAt && debug.io.left && sim.strafe>0 && sim.jet>0)")
@@ -86,7 +115,7 @@ def phone():
  x,y=centre(p,'#stick');fx,fy=centre(p,'#tFire');dx,dy=centre(p,'#tDash')
  touch('Start',(x,y),(fx,fy))
  touch('Move',(x+53,y),(fx-20,fy-2));p.wait_for_timeout(150)
- assert p.evaluate('debug.io.keys.KeyD&&debug.io.keys.ShiftLeft&&debug.io.left&&debug.io.right&&sim.jet>0')
+ assert p.evaluate('debug.io.keys.KeyD&&debug.io.keys.ShiftLeft&&debug.io.left&&!debug.io.right&&!sim.lock&&sim.shots>0&&sim.jet>0')
  touch('End');assert p.evaluate('!debug.io.left&&!debug.io.keys.KeyD')
  touch('Start',(dx,dy));p.wait_for_timeout(150)
  assert p.evaluate('sim.dashAt>0')
@@ -140,6 +169,7 @@ def phone():
  print('drain',p.evaluate('[sim.nearHull,sim.barrier,alarm.textContent]'))
  assert p.evaluate('sim.barrier<308&&!electric.hidden')
  shot(p,'mobile-drain')
+ manual_fire(p)
  assert not errs,errs
  print('touch controls, portrait pause, safe targets, cockpit, warning and damage OK')
  p.context.close()

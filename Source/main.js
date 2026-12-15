@@ -11,7 +11,7 @@ const $=id=>document.getElementById(id),view=$('view'),table=$('hud'),menu=$('me
 const choices=mobile?['流畅','均衡','精细','自适应']:['流畅 · 720p','均衡 · 1080p','精细 · 1440p','自适应'];
 const hotkeys=[
  ['自动突进 / 手动','T'],['返回昆仑号补盾','B'],['加速 / 制动倒退','W   S'],['左右平移','A   D'],['调整航向','鼠标移动'],['快速掉头','V'],
- ['主炮 / 锁定','左键 / 右键'],['推进 / A 或 D 侧推','Shift'],['上升 / 下降','X   C'],['向左 / 向右翻滚','Q   E'],
+ ['主炮 · 手动瞄准','按住左键'],['推进 / A 或 D 侧推','Shift'],['上升 / 下降','X   C'],['向左 / 向右翻滚','Q   E'],
  ['闪跃 · 按住蓄力，松开释放','空格'],['舰型技能 · 按住蓄力，松开释放','R'],['随机接管友舰','G'],['战术地图','按住 Tab'],
  ['进出驾驶舱 / 外部机位','F   Z'],['全部声音 / 战斗音乐','M   N'],['画面净屏 / 帧率','H   F2'],['暂停 / 继续','P   Esc'],['跳过序章','K'],['重新开场','F4'],['切换全屏','F11']
 ];
@@ -42,7 +42,7 @@ function cameraMode(f){
  if(g)g.cockpit=f
 }
 $('startCamera').onchange=e=>cameraMode(e.target.value==='1');
-const io={mobile,keys:{},mx:0,my:0,left:false,right:false,clear(){g?.cancelCharge();this.keys={};this.mx=this.my=0;this.tapped=this.left=this.right=false;touch?.clear()}};
+const io={mobile,keys:{},mx:0,my:0,left:false,clear(){g?.cancelCharge();this.keys={};this.mx=this.my=0;this.tapped=this.left=false;touch?.clear()}};
 function skipIntro(){if(app==='play'&&g.t<IN){reel.stop();g.step(Math.max(14.04,g.t),0);prev=0}}
 const touch=mobile?createTouch({io,ship:()=>g,playing:()=>app==='play',onPause:()=>hold(),skip:skipIntro}):null;
 if(!document.fullscreenEnabled||!document.documentElement.requestFullscreen){
@@ -186,12 +186,11 @@ window.addEventListener('mousedown',e=>{
  if(e.target.closest?.('#grab'))return;
  if(!document.pointerLockElement&&performance.now()-lockTime>180)pointer();
  if(e.button===1){e.preventDefault();return}
- if(e.button===0)io.tapped=io.left=true;if(e.button===2)io.right=true;
+ if(e.button===0)io.tapped=io.left=true;
 });
 window.addEventListener('mouseup',e=>{
  if(mobile)return;
  if(e.button===0)io.left=false;
- if(e.button===2)io.right=false;
 
 });
 window.addEventListener('wheel',e=>{
@@ -287,7 +286,7 @@ async function init(){
  if(review){
    window.r=r;window.sim=g;
    window.seek=(t,clean=false)=>{reel.stop();app='review';menu.hidden=pause.hidden=true;g.reset();g.step(t,0);g.render();hud.draw(g,clean)};
-   window.debug={hud,s,run,hold,resume,goHome,io,get app(){return app},snapshot(){return {t:g.t,score:g.score,mode:g.mode,shield:g.shield,hidden,meters,pos:g.pos.toArray(),lock:!!g.lock,app,contact:g.contacted,...r.stats()}}};
+   window.debug={hud,s,run,hold,resume,goHome,io,get app(){return app},snapshot(){return {t:g.t,score:g.score,mode:g.mode,shield:g.shield,hidden,meters,pos:g.pos.toArray(),lock:false,app,contact:g.contacted,...r.stats()}}};
  }
 }
 view.addEventListener('webglcontextlost',e=>{e.preventDefault();hold()});
