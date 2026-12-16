@@ -1,5 +1,10 @@
 /* Everything here is bundled only into the handset entry point. */
 .touch{--l:max(12px,env(safe-area-inset-left));--r:max(12px,env(safe-area-inset-right));--t:max(8px,env(safe-area-inset-top));--b:max(10px,env(safe-area-inset-bottom));--aqua:#97eaff}
+/* A browser toolbar can reduce the visible height without changing 100vh. */
+@supports(height:100dvh){
+ .touch :is(#menu,#pause,#results,#rotate){height:min(100%,100dvh)}
+ .touch #touchDeck{max-height:calc(100dvh - var(--t) - var(--b))}
+}
 .touch #menu{background-position:50% 48%}
 .touch #menu:after{background:linear-gradient(#00091569,transparent 23%,#020b1330 52%,#020914ae)}
 .touch #menu>*{z-index:1}
@@ -32,8 +37,13 @@
 #pilotDeck{position:absolute;inset:0;pointer-events:none}
 #touchDeck button,#touchDeck #stick{pointer-events:auto;touch-action:none}
 #touchDeck :is(#tCam,#tPause,#tLift,#tBase,#tFlip,#tSwap){width:var(--dial);height:var(--dial);font-size:clamp(11px,2.9vh,13px);border-radius:50%;letter-spacing:0}
-#touchDeck #tCam{top:0;right:calc(var(--dial) + 7px)}
-#touchDeck #tMap{right:calc(2 * var(--dial) + 15px);top:0;width:clamp(50px,16vh,80px);height:clamp(50px,16vh,80px)}
+#touchDeck{--full:clamp(66px,9vw,82px)}
+#touchDeck #tFull{top:0;right:calc(var(--dial) + 7px);width:var(--full);height:var(--dial);border-radius:24px;flex-direction:row;gap:4px;color:#c7f4ff;border-color:#a0e6ff9c;letter-spacing:.06em}
+#touchDeck #tFull svg{width:18px;height:18px;stroke-width:2}
+#tFull[aria-pressed=false] .shrink,#tFull[aria-pressed=true] .expand{display:none}
+#touchDeck #tCam{top:0;right:calc(var(--dial) + var(--full) + 14px)}
+#touchDeck #tMap{right:calc(2 * var(--dial) + var(--full) + 21px);top:0;width:clamp(50px,16vh,80px);height:clamp(50px,16vh,80px)}
+#screenNotice{position:fixed;z-index:24;pointer-events:none;top:calc(var(--t) + 49px);left:50%;transform:translateX(-50%);width:max-content;max-width:75vw;text-align:center;background:#061829ee;border:1px solid #8adaff78;color:#dcf4ff;line-height:1.5;font-size:13px;padding:8px 13px;border-radius:6px}
 #touchDeck #tMap[aria-pressed=true]{width:78px;height:40px}
 #touchDeck #stick{left:clamp(2px,1.8vw,24px);bottom:3px}
 #touchDeck #tNav,#touchDeck #tBase{bottom:calc(var(--stick) + 12px);height:var(--dial)}
@@ -85,10 +95,15 @@
 }
 @media(max-height:360px),(max-width:670px){
  .touch #menu .mobile{display:none}.touch #menu .title{top:36%}
- .touch #menu .start{top:68%}.touch #menu footer{bottom:2px}
+ .touch #menu .start{top:68%}.touch #menu footer{bottom:max(2px,env(safe-area-inset-bottom))}
  .touch #touchDeck{--dial:38px;--skill:46px;--stick:82px}
  .touch #touchDeck #tNav{bottom:calc(var(--stick) + 12px)}
  #warning{top:19%}#vitals small{display:none}
+}
+@media(max-width:760px){
+ #touchDeck #tFull{right:0;top:calc(var(--dial) + 7px);width:calc(2 * var(--dial) + 7px)}
+ #touchDeck #tCam{right:calc(var(--dial) + 7px)}
+ #touchDeck #tMap{right:calc(2 * var(--dial) + 15px)}
 }
 @media(max-width:590px){
  #touchDeck #tMap{right:calc(2 * var(--dial) + 9px);width:42px;height:42px}

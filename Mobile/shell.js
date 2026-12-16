@@ -26,14 +26,6 @@ document.body.insertAdjacentHTML('beforeend',`
  <strong>请将手机横过来</strong><span>地球护卫队　 /　横屏飞行</span>
  <button id="rotateFull" class="primary" hidden>尝试横屏全屏</button>
 </aside>`);
-if(document.fullscreenEnabled && screen.orientation?.lock){
-  $('rotateFull').hidden=false;
-  $('rotateFull').onclick=async()=>{
-    try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();
-      await screen.orientation.lock('landscape')
-    }catch{$('rotateFull').textContent='请打开自动旋转后横屏'}
-  }
-}
 $('pilotDeck').insertAdjacentHTML('beforeend',`
  <div id="mission"><span id="task"></span><i id="stepBar"></i></div>
  <div id="war"><div><span id="earth"></span><i id="earthBar"></i></div><div><span id="ring"></span><i id="ringBar"></i></div></div>

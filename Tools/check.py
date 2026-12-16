@@ -77,7 +77,7 @@ def desktop(url,name):
  home=shot(p,name+'-menu')
  p.evaluate("seek(18.4);sim.render();debug.hud.draw(sim,false)")
  pic=shot(p,name+'-game')
- assert not p.evaluate("!!document.querySelector('#electric')")
+ assert not p.evaluate("!!document.querySelector('#electric,#tFull,#screenNotice')")
  if name!='reference':manual_fire(p)
  p.evaluate('debug.run(true);sim.step(18.5,0)')
  if name!='reference':
@@ -103,12 +103,27 @@ def centre(p,sel):
 def phone():
  p,errs=ready(target,True)
  def tap(sel):p.touchscreen.tap(*centre(p,sel))
+ def screen(on):
+  p.wait_for_function("""on=>!!document.fullscreenElement===on&&
+    document.querySelector('#tFull').getAttribute('aria-pressed')===String(on)&&
+    document.querySelector('#pfull').textContent===(on?'退出全屏':'全屏')""",arg=on,timeout=3500)
  shot(p,'mobile-home')
+ tap('#fullscreen');screen(True)
+ p.evaluate('document.exitFullscreen()');screen(False)
  tap('#settings');tap('#showFps');tap('#settings')
  tap('#guide');assert p.is_visible('#resume');tap('#resume')
  tap('#launch');p.wait_for_function("debug.app==='play'")
  tap('#tSkip');p.wait_for_function("sim.t>16.75")
  shot(p,'mobile-flight')
+ tap('#tFull');screen(True)
+ assert p.evaluate("debug.app==='play'&&!debug.io.left&&!sim.shots")
+ tap('#tFull');screen(False)
+ p.evaluate("Object.defineProperty(document, 'fullscreenEnabled',{configurable:true,value:false})")
+ tap('#tFull');p.locator('#screenNotice').wait_for(state='visible',timeout=1800)
+ assert p.evaluate("debug.app==='play'&&!document.fullscreenElement")
+ p.evaluate('delete document.fullscreenEnabled')
+ tap('#tPause');tap('#pfull');screen(True);tap('#resume');tap('#tFull');screen(False)
+ print('fullscreen, system exit, unavailable fallback and pause sync OK')
  dev=p.context.new_cdp_session(p)
  def touch(kind,*points):
   dev.send('Input.dispatchTouchEvent',dict(type='touch'+kind,touchPoints=[dict(x=x,y=y,id=i+1) for i,(x,y) in enumerate(points)]))
@@ -139,12 +154,12 @@ def phone():
  p.set_viewport_size({'width':390,'height':844})
  p.wait_for_function("debug.app==='pause' && !debug.io.left")
  assert p.is_visible('#rotate')
- for w,h in [(568,320),(740,328),(915,412),(1024,768)]:
+ for w,h in [(568,320),(667,266),(740,328),(915,412),(1024,768)]:
   p.set_viewport_size({'width':w,'height':h});p.wait_for_timeout(100)
   if p.is_visible('#resume'):tap('#resume')
   p.wait_for_timeout(100)
   assert not p.is_visible('#rotate')
-  for sel in ['#tMap','#tCam','#tFire','#tDash','#tNav','#stick','#tBase','#tPause','#tUlt','#tFlip','#tSwap','#tLift']:
+  for sel in ['#tMap','#tCam','#tFull','#tFire','#tDash','#tNav','#stick','#tBase','#tPause','#tUlt','#tFlip','#tSwap','#tLift']:
    x,y=centre(p,sel)
    assert p.evaluate("([s,x,y])=>!!document.elementFromPoint(x,y)?.closest(s)",[sel,x,y]),(w,sel,x,y)
   if w==568:shot(p,'mobile-small')
