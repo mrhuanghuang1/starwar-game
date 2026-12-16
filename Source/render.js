@@ -1,6 +1,7 @@
 import {indexHulls} from './shield.js';
 import {makeSignals} from './signals.js';
 import {cockpitMesh} from './canopy.js';
+import {goldAmount} from './grade.js';
 import * as T from 'three';
 import {gasMap,volumeVS,volumeFS} from './volume.js';
 import {makeDrive} from './drive.js'
@@ -89,7 +90,7 @@ export async function makeRenderer(view,loadMap,mobile=false){
  renderer.debug.onShaderError=(gl,program,vs,fs)=>{throw new Error([gl.getProgramInfoLog(program),gl.getShaderInfoLog(vs),gl.getShaderInfoLog(fs)].join('\n'))};
  renderer.info.autoReset=false;renderer.autoClear=false;
  const gl=renderer.getContext(),hdr=gl.getExtension("EXT_color_buffer_float")&&gl.getExtension('EXT_float_blend')||gl.getExtension("EXT_color_buffer_half_float")||gl.getExtension("EXT_color_buffer_float");
- let u={};for(let key of 't timeFlight ratio tanFov drive gate fold back opening heat kick pulse fade bars quality flashPower shine shadow blast shift first'.split(' '))u[key]={value:0};
+ let u={goldAmount};for(let key of 't timeFlight ratio tanFov drive gate fold back opening heat kick pulse fade bars quality flashPower shine shadow blast shift first'.split(' '))u[key]={value:0};
  const val=o=>{for(let k in o){if(u[k])u[k].value=o[k];else u[k]={value:o[k]}}};
  val({vapor:gasMap(),panels:panelTex(),noiseMap:noiseTex(),sun:new V(-.69,.234,-.73).normalize(),planet:new V(-.13,-.935,-.302),flashAt:new V(),cam:new T.Matrix3(),flare:new V(),lightVP:new T.Matrix4(),px:new T.Vector2()});
  await Promise.all(Object.entries(window.maps).map(async([name,spec])=>{

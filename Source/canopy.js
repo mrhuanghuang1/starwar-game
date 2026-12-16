@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {grade,goldAmount} from './grade.js';
 
 // UV islands of the two spars and the coaming. No texture spans the glass.
 // The near sill and the side rails sit at different eye distances.
@@ -41,7 +42,7 @@ export function cockpitMesh(texture) {
  texture.wrapS=T.ClampToEdgeWrapping;
  const head=new T.Vector3(),lamp=new T.Vector4(),sun=new T.Vector3();
  const material=new T.ShaderMaterial({
-   uniforms:{skin:{value:texture},head:{value:head},lamp:{value:lamp},lightDir:{value:sun}},
+   uniforms:{goldAmount,skin:{value:texture},head:{value:head},lamp:{value:lamp},lightDir:{value:sun}},
    depthTest:false,depthWrite:false,side:T.DoubleSide,
    vertexShader:`
     attribute float zone;
@@ -52,7 +53,7 @@ export function cockpitMesh(texture) {
       vec3 a=position-head;
       gl_Position=vec4(a.xy,0.,-a.z);
     }`,
-   fragmentShader:`
+   fragmentShader:grade+`
     varying vec2 tex;varying float rim;
     uniform sampler2D skin;
     uniform vec3 lightDir;
@@ -76,7 +77,7 @@ export function cockpitMesh(texture) {
         steel+=vec3(.06,.4,.6)*blue*(.3+.24*sin(lamp.w*2.6)+lamp.y*.4);
         steel+=vec3(.09,.28,.5)*blue*(1.-smoothstep(.0,.093,abs(fract(x*2.-lamp.w*.38)-.5)));
       }
-      gl_FragColor=vec4(steel,1.);
+      gl_FragColor=vec4(darkGold(steel),1.);
     }`
  });
  const mesh=new T.Mesh(geo,material);mesh.frustumCulled=false;

@@ -70,13 +70,29 @@ def ready(url,mode,w=844,h=390):
  assert p.evaluate('debug.io.mobile')==mode
  assert ('flight-d35d6ba587.js' in req)==mode and ('flight-65c9c5189b.js' in req)!=mode
  if mode:assert not any(f.endswith('jpg') or f.startswith('approach-') for f in req)
+ if url!=baseline:
+  p.wait_for_function("!gradePlate.hidden && gradePlate.className==='cover' && gradePlate.width>1",timeout=5000)
+  assert p.evaluate("r.u.goldAmount.value===.39 && menu.style.getPropertyValue('--cover')==='none'")
  return p,errs
 def desktop(url,name):
  p,errs=ready(url,False,1280,720)
  p.evaluate("""async()=>{await document.fonts.ready;await Promise.all(document.getAnimations().filter(a=>a.effect.getTiming().iterations!==Infinity).map(a=>a.finished.catch(()=>{})));await new Promise(requestAnimationFrame)}""")
  home=shot(p,name+'-menu')
+ if name!='reference':
+  # Compare V17 with just the color transform removed. Keep the real graded captures.
+  p.evaluate("gradePlate.hidden=true;menu.style.removeProperty('--cover')")
+  plain=shot(p,name+'-menu-raw')
+  assert home!=plain
+  home=plain
  p.evaluate("seek(18.4);sim.render();debug.hud.draw(sim,false)")
  pic=shot(p,name+'-game')
+ if name!='reference':
+  assert p.evaluate('gradePlate.hidden && gradePlate.width===1')
+  p.evaluate("r.u.goldAmount.value=0;sim.render()")
+  plain=shot(p,name+'-game-raw')
+  assert pic!=plain
+  pic=plain
+  p.evaluate("r.u.goldAmount.value=.39;sim.render()")
  assert not p.evaluate("!!document.querySelector('#electric,#tFull,#screenNotice')")
  if name!='reference':manual_fire(p)
  p.evaluate('debug.run(true);sim.step(18.5,0)')
@@ -113,7 +129,9 @@ def phone():
  tap('#settings');tap('#showFps');tap('#settings')
  tap('#guide');assert p.is_visible('#resume');tap('#resume')
  tap('#launch');p.wait_for_function("debug.app==='play'")
+ p.wait_for_function("!gradePlate.hidden && gradePlate.className==='film' && gradePlate.width===prologue.videoWidth && prologue.currentTime>.1",timeout=5000)
  tap('#tSkip');p.wait_for_function("sim.t>16.75")
+ assert p.evaluate('gradePlate.hidden && gradePlate.width===1')
  shot(p,'mobile-flight')
  tap('#tFull');screen(True)
  assert p.evaluate("debug.app==='play'&&!debug.io.left&&!sim.shots")

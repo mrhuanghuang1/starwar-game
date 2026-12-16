@@ -13,10 +13,12 @@ Three.js
 *{box-sizing:border-box;user-select:none} html,body{margin:0;background:#020408;color:#f0f5fb;overflow:hidden;width:100%;height:100%;font-family:"Bahnschrift","Microsoft YaHei UI","PingFang SC",sans-serif;font-weight:400;-webkit-font-smoothing:antialiased}
 :root{--ice:#acdff8;--dim:#9faebc;--edge:rgba(205,230,255,.32);--g:clamp(23px,4vw,102px);--h:clamp(36px,7vh,116px)}
 canvas,#veil,#menu,#pause,#splash,.bars{position:fixed;inset:0;display:block;width:100%;height:100%}
-#prologue{position:fixed;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;z-index:1;background:#000}
-@media(min-aspect-ratio:16/9){#prologue{height:auto;top:50%;transform:translateY(-50%);max-height:135%}}
+:is(#prologue,#gradePlate.film){position:fixed;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;z-index:1;background:#000}
+@media(min-aspect-ratio:16/9){:is(#prologue,#gradePlate.film){height:auto;top:50%;transform:translateY(-50%);max-height:135%}}
+#gradePlate.cover{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:3;pointer-events:none}
+.touch #gradePlate.cover{object-position:50% 48%}
 #hud{pointer-events:none;z-index:2}
-#menu{background-image:linear-gradient(0deg,#040810cc,transparent 25%,transparent 82%,#01040955),radial-gradient(ellipse at 50% 47%,#01060b66,transparent 47%),url(data:image/webp;base64,COVER_IMAGE);background-position:center;background-size:cover;z-index:5}
+#menu{background-image:linear-gradient(0deg,#040810cc,transparent 25%,transparent 82%,#01040955),radial-gradient(ellipse at 50% 47%,#01060b66,transparent 47%),var(--cover,url(data:image/webp;base64,COVER_IMAGE));background-position:center;background-size:cover;z-index:5}
 #menu:after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 10vw #01040988}
 header,footer{position:absolute;left:var(--g);right:var(--g);display:flex;align-items:center;justify-content:space-between;z-index:3;font-size:clamp(11px,.83vw,20px);letter-spacing:.18em;text-shadow:0 1px 4px black}
 header{top:5.3vh}footer{bottom:5.3vh;color:#e0ebf5;gap:20px}

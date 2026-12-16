@@ -4,12 +4,12 @@ const files=JSON.parse(readFileSync('Tools/v17.json','utf8'));
 export const mobile='flight-d35d6ba587.js';
 export const desktop='flight-65c9c5189b.js';
 // Explicitly approved changes after the V17 snapshot. The original hashes stay in v17.json.
-files[desktop]='94243406b055315796368690a71541003e231e24e4dbaa1a49ffed155ddf4b37';
-files['index.html']='cb8d326dc6e607d0db2e86994020aed83d3ba9a90c1925dcbce8622e91826541';
+files[desktop]='193c70f204020db2cf50272a3a8ffc4409d89f9355de433542b602d4711e076d';
+files['index.html']='64a204dc993fa1b003fb3c7f828db4116cfda51a0b7c5c40d8a9bdbd6140dbad';
 const allowed=new Set([...Object.keys(files),mobile,'_headers']);
 for(const f of readdirSync('dist'))if(!allowed.has(f))throw Error('Unexpected public file: '+f);
 for(const [f,sha] of Object.entries(files)){
   if(createHash('sha256').update(readFileSync('dist/'+f)).digest('hex')!==sha)
     throw Error('Unapproved asset change: '+f);
 }
-console.log('Verified V17 assets, manual-aim PC client and touch labels');
+console.log('Verified V17 assets, Dark Gold 39 desktop client and media layout');

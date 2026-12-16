@@ -24,7 +24,7 @@
 .touch .title{top:37%}
 .touch #notice{white-space:normal;text-align:center;width:82vw;font-size:11px}
 .touch #retrySlow{top:auto;bottom:100%;font-size:11px}
-.touch #prologue{height:100%;top:0;transform:none;max-height:none;object-fit:contain}
+.touch :is(#prologue,#gradePlate.film){height:100%;top:0;transform:none;max-height:none;object-fit:contain}
 .touch #fps{left:50%;top:var(--t);transform:translateX(-50%);right:auto;white-space:nowrap;font-size:11px}
 .touch #touchDeck{display:block;visibility:hidden;pointer-events:none;touch-action:none;position:fixed;z-index:4;inset:var(--t) var(--r) var(--b) var(--l);--stick:clamp(94px,26vmin,128px);--fire:clamp(78px,20vmin,100px);--skill:clamp(54px,14vmin,68px)}
 .touch .ingame #touchDeck{visibility:visible}
@@ -59,7 +59,7 @@
  .touch .title{top:35%}
  .touch h1{font-size:clamp(43px,12.5vw,72px)}
  .touch .start{top:64%}
- .touch #prologue{top:50%;transform:translateY(-50%);height:clamp(50vw,36vh,80vw);object-fit:cover}
+ .touch :is(#prologue,#gradePlate.film){top:50%;transform:translateY(-50%);height:clamp(50vw,36vh,80vw);object-fit:cover}
  .touch #fps{top:calc(var(--t) + 99px)}
  .touch #menu{background-position:42% center}
 }

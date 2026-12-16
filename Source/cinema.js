@@ -1,7 +1,9 @@
 // The clip covers the non-interactive portion only. Its clock also drives
 // the live location captions and spatial audio. No key input depends on decoding.
 import {getFilm,filmDone} from './loading.js';
+import {gradeMedia} from './mediaGrade.js';
 export function createReel(video){
+ gradeMedia(document.getElementById('menu'),video);
  let active=false,prepared=false,generation=0,idle=0,previous=0;
  let sampledAt=0,frameStart=0,label='';
  function stats(t){

@@ -1,3 +1,4 @@
+import {grade} from './grade.js';
 // Radiance in this pipeline is linear, up to the final film transform.
 export const quad=`varying vec2 screen;void main(){screen=uv;gl_Position=vec4(position.xy,0.,1.);}`;
 export const uniforms=`
@@ -563,7 +564,7 @@ void main(){
  float m=max(c.r,max(c.g,c.b));
  gl_FragColor=vec4(min(c*mix(1.,smoothstep(.42,1.71,m),first),vec3(6.2)),1.);
 }`;
-export const post=uniforms+`
+export const post=uniforms+grade+`
 uniform sampler2D frame,b1,b2,b3,surfaceZ;
 uniform vec2 px;
 float contact(vec2 uv){
@@ -686,6 +687,6 @@ void main(){
  col=pow(col,vec3(.467,.466,.462));
  col+=vec3(.006,.009,.012);
  col+=(hsh(gl_FragCoord.xy+fract(t)*300.)-.5)*.012;
- gl_FragColor=vec4(col*fade,1.);
+ gl_FragColor=vec4(darkGold(col*fade),1.);
 }`;
 
