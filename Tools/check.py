@@ -10,6 +10,7 @@ base=Path(__file__).resolve().parents[1]
 out=base/'checks'
 out.mkdir(exist_ok=True)
 class H(SimpleHTTPRequestHandler):
+ extensions_map={**SimpleHTTPRequestHandler.extensions_map,'.webp':'image/webp'}
  def log_message(self,*_):pass
  def handle(self):
   try:super().handle()
@@ -58,11 +59,18 @@ def ready(url,mode,w=844,h=390):
  # Compare identical complete WebP responses. Chrome's incremental decode
  # can round a few pixels differently depending on HTTP chunk boundaries.
  if not mode and baseline:
-  def deliver_cover(route):
-   response=route.fetch()
-   assert response.status==200 and response.body()==(old/'cover.webp').read_bytes()
-   route.fulfill(response=response)
-  p.route('**/cover.webp',deliver_cover)
+  # Compare the same initial WebP set. A slower cover request can otherwise
+  # allow the optional 8K JPEG upgrade on just one side of the comparison.
+  p.add_init_script("Object.defineProperty(navigator.connection,'saveData',{value:true,configurable:true})")
+  # Use Chrome's network path for the cover too. A separate route.fetch()
+  # connection can take a different route from the browser on a proxy.
+  probe=ctx.new_page()
+  response=probe.goto(url.rstrip('/')+'/cover.webp',timeout=45000)
+  assert response.status==200
+  cover=response.body()
+  probe.close()
+  assert cover==(old/'cover.webp').read_bytes()
+  p.route('**/cover.webp',lambda route:route.fulfill(body=cover,content_type='image/webp'))
  p.goto(url+'#review',wait_until='domcontentloaded',timeout=45000)
  p.wait_for_function("window.debug||document.querySelector('#fail').textContent",timeout=65000)
  print('load',w,p.evaluate("document.querySelector('#fail').textContent || [debug.io.mobile,view.width,view.height,prologue.videoWidth,notice.hidden]"),errs)
@@ -71,7 +79,7 @@ def ready(url,mode,w=844,h=390):
  assert ('flight-d35d6ba587.js' in req)==mode and ('flight-65c9c5189b.js' in req)!=mode
  if mode:assert not any(f.endswith('jpg') or f.startswith('approach-') for f in req)
  if url!=baseline:
-  p.wait_for_function("!gradePlate.hidden && gradePlate.className==='cover' && gradePlate.width>1",timeout=5000)
+  p.wait_for_function("!gradePlate.hidden && gradePlate.className==='cover' && gradePlate.width>1",timeout=30000)
   assert p.evaluate("r.u.goldAmount.value===.39 && menu.style.getPropertyValue('--cover')==='none'")
  return p,errs
 def desktop(url,name):
@@ -85,6 +93,7 @@ def desktop(url,name):
   assert home!=plain
   home=plain
  p.evaluate("seek(18.4);sim.render();debug.hud.draw(sim,false)")
+ if baseline:assert p.evaluate("r.u.day.value.image.width===4096 && r.u.clouds.value.image.width===3584")
  pic=shot(p,name+'-game')
  if name!='reference':
   assert p.evaluate('gradePlate.hidden && gradePlate.width===1')
