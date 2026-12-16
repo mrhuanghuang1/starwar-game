@@ -39,3 +39,5 @@ const bundle=await build({
 });
 writeFileSync('dist/'+mobile,bundle.outputFiles[0].contents);
 console.log('Phone bundle:',bundle.outputFiles[0].contents.length,'bytes');
+await build({entryPoints:['Leaderboard/client.js'],bundle:true,minify:true,legalComments:'none',
+ target:'es2021',format:'iife',loader:{'.css':'text'},outfile:'dist/ranks.js'});

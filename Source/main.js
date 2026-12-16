@@ -20,6 +20,18 @@ document.querySelector('.tip').textContent='移动鼠标调整航向，滚轮调
 document.querySelector('.dialog .mini').textContent='EARTH GUARD    /    FLIGHT CONTROL';
 $('safe').parentElement.firstChild.textContent='昆仑号余盾';
 const optional=fn=>{try{return fn()}catch{}};
+// The leaderboard is optional. It receives snapshots only at race boundaries,
+// never a simulation reference, and is excluded from the debug/seek client.
+let race=0;
+function rankEvent(kind){
+ if(review)return;
+ const pct=o=>Math.ceil(100*o.hp/o.max);
+ document.dispatchEvent(new CustomEvent('earth:run',{detail:{
+  kind,ms:Math.max(0,Math.floor(((g.solved?g.solvedAt:g.t)-OUT)*1000)),
+  won:g.solved,phase:g.phase,nodes:g.brokenNodes,shield:g.boss.hp,
+  hull:pct(g.body),home:pct(g.home),shots:g.shots,hits:g.hits,kills:g.score
+ }}))
+}
 const qualityKey=mobile?'s17-mobile-quality':'s17-quality',autoBase=mobile?576:1080;
 let quality=Number(optional(()=>localStorage.getItem(qualityKey)??'3')??3);
 if(!Number.isInteger(quality)||quality<0||quality>3)quality=3;
@@ -124,6 +136,7 @@ document.addEventListener('mouseleave',()=>{
 });
 function run(skip=false){
  if(!ready)return;
+ race=0;
  $('results').hidden=true;
  showSettings(false);s.score?.end(true);s.mute(false);s.unlock();g.reset();g.cockpit=firstPerson;hidden=false;
  if(skip){reel.stop();g.step(14.04,0)}else reel.start();
@@ -132,6 +145,7 @@ function run(skip=false){
 }
 function hold(lost=false){
  if(app!=='play')return;
+ if(race===1||race===2)rankEvent('pause');
  reel.pause();io.clear();s.mute(true);app='pause';pause.hidden=false;document.body.className='';
  $('heading').textContent=lost&&!mobile?'鼠标已释放':'航行暂停';$('resume').textContent=lost&&!mobile?'继续并锁定鼠标':'继续航行';$('home').hidden=$('replay').hidden=false;
  pause.querySelector('.dialog').scrollTop=0;
@@ -140,6 +154,7 @@ function hold(lost=false){
 function resume(){
  if(app==='guide'){app=ready?'home':'loading';pause.hidden=true;return}
  if(app!=='pause')return;
+ if(race===1||race===2)rankEvent('resume');
  io.clear();s.mute(false);s.unlock();reel.resume();app='play';prev=frames=span=0;
  pause.hidden=true;document.body.className='ingame';ui();pointer();schedule()
 }
@@ -157,6 +172,7 @@ function finish(){
  $('safe').textContent=Math.ceil(g.home.hp/g.home.max*100)+'%';$('kills').textContent=g.score;$('best').textContent=g.best;
  $('report').textContent=g.solved?'地球护卫队    /    任务完成':'地球护卫队    /    任务中止';
  $('outcome').textContent=g.solved?'地球守住了':g.failed;
+ if(!g.solved)rankEvent('lost');
  $('results').hidden=false;ui()
 }
 $('again').onclick=()=>run(true);$('leave').onclick=goHome;
@@ -222,7 +238,7 @@ window.addEventListener('keydown',e=>{
  if(k==='KeyN'){music();g.note(!s.music?'战斗音乐已关闭':s.on?'战斗音乐已开启':'战斗音乐已开启    /    M 解除静音',1.3)}
  if(k==='F2'){meters=!meters;ui()}
  if(k==='KeyH'){hidden=!hidden;ui()}
- if(k==='F4'){s.score?.end(true);g.reset();g.cockpit=firstPerson;reel.start();prev=0}
+ if(k==='F4'){race=0;s.score?.end(true);g.reset();g.cockpit=firstPerson;reel.start();prev=0}
  if(k==='KeyK')skipIntro();
  if(g.t>=IN){
    if(k==='KeyG')g.swap();if(k==='KeyT')g.travel();if(k==='KeyB')g.travel(true);if(k==='KeyV')g.turnAround();
@@ -258,6 +274,11 @@ function frame(now){
  // Match the decoded picture until the cut to live 3D, then use elapsed time.
  let next=reel.tick(dt,g.t)??g.t+(g.t<OUT?dt:Math.min(dt,80))*.001;
  g.step(next,Math.min(.057,dt*.001));
+ if(!review&&race<3&&next>=OUT){
+   if(!race){race=1;rankEvent('start')}
+   if(race===1&&g.bossOpen){race=2;rankEvent('split')}
+   if(g.solved){race=3;rankEvent('finish')}
+ }
  if(!reel.active){g.render();metrics(dt,now)}
  else if(meters)fps.textContent=reel.stats(g.t);
  s.soundtrack(g,g.t>=OUT);touch?.update();hud.draw(g,hidden);
@@ -292,4 +313,9 @@ async function init(){
 view.addEventListener('webglcontextlost',e=>{e.preventDefault();hold()});
 view.addEventListener('webglcontextrestored',()=>location.reload());
 init().catch(reportProblem)
+if(!review)optional(()=>{
+ const script=document.createElement('script');
+ script.async=true;script.fetchPriority='low';script.src='ranks.js';
+ document.body.append(script)
+})
 
