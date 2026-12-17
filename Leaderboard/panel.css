@@ -1,83 +1,152 @@
-#menu #raceOpen,#results #raceResults{
- display:inline-flex;align-items:center;justify-content:center;gap:.62em;color:#f6d698;
- font:inherit;letter-spacing:.1em;white-space:nowrap;cursor:pointer;pointer-events:auto
+/* The same DOM panel moves from the launch screen to the result. It has no game-frame loop. */
+#starRanks{
+ --ice:#96ebff;--gold:#f6cf87;--bracket:#8bd8e8;--line:#a7daee35;
+ --font:clamp(12px,min(1.07vw,2.16vh),26px);--mark:clamp(11px,1.45vh,19px);
+ position:absolute;right:4.35vw;top:18.9%;height:62.5%;width:26.3vw;
+ z-index:4;display:grid;grid-template-rows:14.8% 7.6% minmax(0,1fr) 15%;
+ box-sizing:border-box;min-width:0;padding:0 1.25vw;
+ color:#eff7ff;font:500 var(--font)/1.2 "Microsoft YaHei UI","PingFang SC",sans-serif;
+ letter-spacing:.04em;text-align:left;text-shadow:0 1px 4px #010408,0 0 14px #0008;
+ background:linear-gradient(90deg,#06142248,#020b1486 45%,#010a146a 80%,#06162250);
+ -webkit-backdrop-filter:blur(.8px);backdrop-filter:blur(.8px);isolation:isolate;
+ animation:panelReveal .42s ease-out both
 }
-#menu #raceOpen svg,#results #raceResults svg{width:1.45em;height:1.45em}
-#menu.lobby footer #raceOpen{margin-left:auto;margin-right:.65em}
-#menu #raceOpen:hover,#results #raceResults:hover{color:#fff2cf;filter:drop-shadow(0 0 6px #f4b44783)}
-#results #raceResults{margin-left:.4em}
-#raceNote{margin:-.8em auto 1.2em;color:#f2d7a9;font-size:clamp(12px,1.05vw,17px);font-variant-numeric:tabular-nums;letter-spacing:.05em}
-#raceBoard{
- --cyan:#9de9ff;--line:#9bcce728;--dim:#9caec0;--gold:#f0d09b;
- width:min(554px,92vw);max-width:none;height:min(700px,89vh);height:min(700px,89dvh);
- max-height:calc(100dvh - 18px);margin:auto;padding:24px 28px 14px;box-sizing:border-box;
- overflow:hidden;color:#ecf6ff;background:radial-gradient(ellipse at 14% -25%,#17314c 0,transparent 50%),#07111dfa;
- border:1px solid #8ec4e347;border-top:2px solid #a4e9f4;box-shadow:0 20px 100px #000a;
- font:14px/1.45 "Microsoft YaHei UI","PingFang SC",system-ui,sans-serif;letter-spacing:.03em;text-align:left;
- touch-action:manipulation;color-scheme:dark;user-select:none
+@keyframes panelReveal{from{opacity:0;transform:translateX(8px)}to{opacity:1;transform:none}}
+#starRanks:before,#starRanks:after{
+ content:"";position:absolute;top:0;left:0;width:100%;height:var(--mark);pointer-events:none;
+ --ink:linear-gradient(var(--bracket),var(--bracket));background:
+ var(--ink) left top/var(--mark) 1.5px no-repeat,var(--ink) left top/1.5px 100% no-repeat,
+ var(--ink) right top/var(--mark) 1.5px no-repeat,var(--ink) right top/1.5px 100% no-repeat;
+ filter:drop-shadow(0 0 5px #63d6ff55)
 }
-#raceBoard[open]{display:flex;flex-direction:column}
-#raceBoard::backdrop{background:#01060dc2;backdrop-filter:blur(7px)}
-#raceBoard>*{flex-shrink:0}
-#raceBoard :is(button,input){box-sizing:border-box;min-height:36px;min-width:0;margin:0;border:0;background:none;color:var(--cyan);font:inherit;letter-spacing:inherit;padding:0 10px;cursor:pointer;touch-action:manipulation}
-#raceBoard button:focus-visible,#raceBoard input:focus-visible{outline:1px solid var(--cyan);outline-offset:-1px}
-#raceBoard button:hover{background:#87d8ff12;color:white}
-#raceBoard button:disabled{opacity:.45}
-#raceBoard .raceHead,#raceBoard .raceFoot,#raceBoard .racePilot{display:flex;justify-content:space-between;align-items:center;gap:12px}
-#raceBoard .raceHead small{font:11px/1.4 Consolas,monospace;letter-spacing:.2em;color:var(--gold)}
-#raceBoard h2{margin:4px 0 0;color:#f1f8ff;font:600 24px/1.35 "Microsoft YaHei",sans-serif;letter-spacing:.12em}
-#raceBoard #raceClose{margin-right:-8px;color:#d5e8f5;display:grid;place-items:center;width:42px;height:42px}
-#raceBoard #raceClose svg{width:22px}
-#raceBoard .racePilot{margin-top:19px;padding:13px 16px;background:linear-gradient(100deg,#34648e27,#133c551f);border-left:2px solid #8cd8f3;font-size:12px;color:var(--dim)}
-#raceForm{min-width:0;width:53%;margin:0}
-#raceForm span{display:flex;align-items:center;border-bottom:1px solid #8bc8ea55}
-#raceBoard #raceName{width:100%;max-width:var(--input,240px);font-size:15px;cursor:text;user-select:text;padding:0;color:white}
-#raceBoard #raceSave{flex-shrink:0;font-size:13px;white-space:nowrap}
-#raceBoard .racePilot div{text-align:right}
-#raceBoard .racePilot strong{display:block;color:var(--cyan);font:500 21px/36px Consolas,monospace}
-#raceInfo{font-size:12px;color:var(--dim);line-height:1.5;margin:11px 0 15px}
-#raceBoard .raceLabels,#raceBoard .raceEntry{display:grid;grid-template-columns:58px minmax(0,1fr) auto;align-items:center;padding:0 10px;gap:8px;border-bottom:1px solid var(--line)}
-#raceBoard .raceLabels{font-size:12px;color:#a4bed0;padding-bottom:8px}
-#raceBoard #raceList{flex:1 1 auto;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-color:#45708a transparent;scrollbar-width:thin;min-height:0}
-#raceBoard .raceEntry{height:45px}
-#raceBoard .raceEntry b{font:500 15px Consolas,monospace;color:var(--dim)}
-#raceBoard .raceEntry:nth-child(-n+3) b{color:var(--gold);font-weight:700}
-#raceBoard .raceEntry:nth-child(1) time{color:var(--gold)}
-#raceBoard .raceEntry time{font:16px Consolas,monospace}
-#raceBoard .raceEntry span{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
-#raceBoard .raceMe{background:#76d4ff13;color:var(--cyan)}
-#raceBoard .raceMe i{color:var(--cyan);font-style:normal;font-size:11px;margin-left:8px;border:1px solid #78ccee61;padding:0 4px}
-#raceBoard .raceBlank{height:100%;min-height:132px;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;gap:9px;font-size:12px;color:var(--dim)}
-#raceBoard .raceBlank strong{color:#e7f3ff;font-size:16px;font-weight:500;letter-spacing:.08em}
-#raceBoard .raceBlank svg{width:42px;color:var(--gold);margin-bottom:4px}
-#raceBoard .raceFoot{border-top:1px solid var(--line);padding-top:7px;color:var(--dim);font-size:12px}
-#raceRefresh{margin-right:-6px}
-@media(max-width:600px){
- #menu #raceOpen span,#results #raceResults span{display:none}
- #raceBoard{padding:16px 13px 8px}
- #raceBoard .racePilot{padding:10px 8px;gap:5px}
- #raceBoard .racePilot strong{font-size:17px}
- #raceBoard #raceName{font-size:16px}
- #raceBoard .raceEntry,#raceBoard .raceLabels{grid-template-columns:32px minmax(0,1fr) auto;gap:6px;padding-inline:5px}
- #raceBoard .raceEntry{font-size:13px}
- #raceBoard .raceEntry time{font-size:14px}
+#starRanks:after{top:auto;bottom:0;transform:scaleY(-1)}
+#starRanks .sr-title{display:flex;align-items:center;gap:.75em;border-bottom:1px solid #b4d6e76b}
+#starRanks .cup{width:1.93em;height:1.93em;color:var(--gold);flex:none;filter:drop-shadow(0 0 8px #ffb34322)}
+#starRanks .sr-title h2{font:650 1.38em/1.19 "Microsoft YaHei UI",sans-serif;margin:0;letter-spacing:.105em;color:#eff9ff}
+#starRanks .sr-title small{font:500 .54em/1.2 "Bahnschrift","Segoe UI",sans-serif;display:block;margin-top:.49em;letter-spacing:.405em;color:#c4e4f0}
+#starRanks .sr-title b{margin-left:auto;color:var(--gold);font:500 .83em/1.2 Bahnschrift,sans-serif;letter-spacing:.17em}
+.sr-cols{display:grid;grid-template-columns:13% minmax(0,1fr) 27.2% 25.5%;gap:2.2%;align-items:center}
+.sr-head{color:#cbdfeb;font-size:.745em;letter-spacing:.1em;border-bottom:1px solid var(--line)}
+.sr-head span:first-child{text-align:center}
+.sr-head span:nth-child(n+3){text-align:right}
+#srRows{overflow-y:auto;scrollbar-width:none;touch-action:pan-y;overscroll-behavior:contain;position:relative;outline-offset:2px}
+#srRows::-webkit-scrollbar{display:none}
+#srRows:focus-visible{outline:1px solid #93d9f8aa}
+.sr-item{height:12.5%;position:relative;border-bottom:1px solid #a7daee20;box-sizing:border-box;transition:background .15s}
+.sr-item:last-child{border:none}
+.sr-item:hover{background:#86cff910}
+.sr-rank,.sr-score,.sr-date{font-family:Bahnschrift,'Arial Narrow',sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.035em;font-weight:450}
+.sr-rank{position:relative;display:block;text-align:center;font-size:1.025em}
+#starRanks .wreath{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);width:2.52em;height:1.68em;pointer-events:none}
+.sr-nick{display:flex;align-items:center;font-size:.955em;gap:.32em;white-space:nowrap;min-width:0}
+.sr-nick span,.sr-name b{min-width:0;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.sr-nick .sr-auto{font:.87em Bahnschrift,"Microsoft YaHei UI",sans-serif;letter-spacing:0}
+.own .sr-nick .sr-auto{font-size:.8em}
+.sr-nick em{display:inline-block;flex:none;padding:.08em .27em;border:1px solid #9beaff88;font-size:.68em;border-radius:3px;font-style:normal;color:#a2f4ff;line-height:1.12}
+.sr-score,.sr-stage,.sr-date{text-align:right;white-space:nowrap}
+.sr-score{font-size:.99em}
+.sr-date{color:#b5c9d7;font-size:.73em;letter-spacing:.025em;font-weight:400}
+.sr-stage{font-size:.79em;color:#b7cad9;letter-spacing:.055em}
+.sr-stage small{display:block;font-size:.8em;letter-spacing:.09em;color:#99b1bd;margin-top:.1em}
+.sr-item.incomplete{color:#bdd2de}
+.sr-item.incomplete.own,.sr-item.incomplete.own .sr-stage{color:var(--ice)}
+.medal1{color:#ffda92}.medal2{color:#eef6ff}.medal3{color:#ecc196}
+.medal1 .sr-date{color:#f0cc93}.medal3 .sr-date{color:#dfb896}
+.own{color:var(--ice)}
+#starRanks[data-view=end] .own,#starRanks .sr-personal{
+ background:linear-gradient(90deg,#2cc7ff2e,#44d4ff1d 69%,#70e0ff0e);
+ box-shadow:inset 0 1px 0 #8ee4ff54,inset 0 -1px 0 #8ee4ff29
 }
-@media(max-height:540px){
- #raceNote{margin:4px 0;font-size:11px}
- #results{overflow-y:auto}
- #raceBoard{height:94vh;height:94dvh;padding:8px 18px 5px}
- #raceBoard .raceHead small{display:none}
- #raceBoard h2{font-size:18px;margin:0}
- #raceBoard .racePilot{margin-top:3px;padding:1px 8px}
- #raceForm,#raceBoard .racePilot div{display:flex;align-items:center;gap:8px;white-space:nowrap}
- #raceForm{width:57%}
- #raceBoard .racePilot strong{font-size:17px}
- #raceBoard #raceName{font-size:16px}
- #raceInfo{margin:4px 0;font-size:11px}
- #raceBoard .raceLabels{padding-bottom:3px}
- #raceBoard .raceEntry{height:37px}
- #raceBoard .raceFoot{padding-top:0;font-size:11px}
- #raceBoard .raceBlank{min-height:78px;gap:4px}
- #raceBoard .raceBlank svg{width:26px}
+#starRanks[data-view=end] .own:before,#starRanks .sr-personal:before{content:"";position:absolute;width:3px;left:0;top:15%;bottom:15%;background:#8cecff;box-shadow:0 0 12px #5bdfff99}
+#starRanks[data-view=end] .own .sr-date{color:#abeafa}
+#srBottom{display:flex;align-items:center;border-top:1px solid #b1e4fc66}
+#starRanks .sr-personal{position:relative;height:73%;width:100%;display:grid;grid-template-columns:13% minmax(0,1fr) 35% 10%;padding:0;gap:2.2%;font:inherit;color:#dcfaff;text-align:left;border:none;cursor:pointer}
+#starRanks .sr-personal:hover{color:#fff;box-shadow:inset 0 0 12px #73dfff33}
+#starRanks .sr-personal svg{display:block;width:1em;height:1em;justify-self:center;color:#a6e1f5}
+.sr-name{display:flex;flex-direction:column;gap:.21em}
+.sr-name b{font-weight:550;font-size:1em}
+.sr-name small{font-size:.67em;color:#aed1df;letter-spacing:.12em}
+.sr-personal .sr-score{font-size:1.14em;letter-spacing:.06em}
+.sr-summary{display:flex;justify-content:space-between;width:100%;align-items:center;gap:6px;font-size:.89em}
+.sr-summary strong{color:var(--gold);letter-spacing:.09em;font-weight:500}
+.sr-summary span{font-size:.93em}
+#results{backdrop-filter:none;-webkit-backdrop-filter:none;background:
+ linear-gradient(90deg,#00000005 15%,#02071140 31%,#020816a8 46%,#00061078 61%,#02081212 77%),
+ linear-gradient(0deg,#01071178,transparent 44%,transparent 90%,#02040c45);overflow:hidden}
+#results:has(#starRanks) #report,#results:has(#starRanks) #outcome,#results:has(#starRanks) .oldTimer{display:none}
+#results .resultBrand{position:absolute;top:4.45vh;left:3.4vw;font-size:clamp(15px,1.15vw,30px);gap:.8em;color:white;letter-spacing:.16em}
+#results .resultBrand svg{width:2.52em;height:2.52em}
+#results #reviewResult{position:absolute;left:49.45%;top:47.7%;transform:translate(-50%,-50%);width:32.5vw;max-width:none;margin:0;text-align:center;color:#f1f8ff;font:500 clamp(13px,min(1.1vw,2.3vh),27px)/1.4 "Microsoft YaHei UI",sans-serif;letter-spacing:.095em;text-shadow:0 2px 12px #000a}
+.result-hero{display:flex;flex-direction:column;align-items:center}
+.victory-badge{width:10.5vw;height:auto;display:block;filter:drop-shadow(0 0 10px #b1e8ff33)}
+#rankMission{width:92%;display:flex;align-items:center;justify-content:center;gap:1.17em;margin:1.15vh 0 1.2vh;color:#e5f7ff;font:500 .97em/1.45 Bahnschrift,sans-serif;letter-spacing:.42em;text-indent:.42em;white-space:nowrap}
+#rankMission:before,#rankMission:after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,#e7bf74)}
+#rankMission:after{transform:rotate(180deg)}
+#heroTitle{font:900 min(4.55vw,9.1vh)/1.24 'Microsoft YaHei UI',sans-serif;letter-spacing:.085em;text-indent:.085em;transform:skewX(-11deg);white-space:nowrap;background:linear-gradient(#fff 20%,#d9edf8 71%,#a5c8e4);background-clip:text;-webkit-background-clip:text;color:transparent;text-shadow:none;-webkit-text-stroke:.024em #e4f1f9}
+#heroTime{width:83%;color:#f6fbff;filter:drop-shadow(0 3px 10px #0006);margin-top:3.3vh}
+#heroTime svg{width:100%;display:block;height:auto}
+#heroDelta{color:#ffda8d;font-size:1.06em;margin:2.65vh 0 0;letter-spacing:.12em;font-variant-numeric:tabular-nums;white-space:nowrap}
+#heroDelta:before{display:inline-block;content:'';width:.55em;height:.55em;border:1px solid #ffe2a4;transform:rotate(45deg);margin-right:.8em;background:#ffcf73;box-shadow:inset 0 0 0 2px #372c18,0 0 10px #ffcf732f;vertical-align:.08em}
+#reviewResult .numbers{display:grid;grid-template-columns:repeat(3,1fr);width:100%;margin:4.2vh 0 4.4vh;gap:0;padding:2.9vh 0 0;border-bottom:none;border-top:1px solid #e8f6ff57;font-size:.94em;color:#e1ecf6;letter-spacing:.115em}
+#reviewResult .numbers div+div+div{border-left:1px solid #c8e5ef59}
+#reviewResult .numbers b{display:block;font:500 2.12em/1 Bahnschrift,sans-serif;letter-spacing:.06em;margin-top:.4em;color:#fbfdff}
+#reviewResult .row{gap:2.25vw;align-items:center;justify-content:center}
+#reviewResult button{font:inherit;font-size:1.07em;letter-spacing:.16em;padding:0;white-space:nowrap}
+#reviewResult #again{display:flex;align-items:center;gap:1.28em;height:3.06em;background:linear-gradient(110deg,#fcfeff,#baeeff);color:#091925;clip-path:polygon(.62em 0,100% 0,100% calc(100% - .62em),calc(100% - .62em) 100%,0 100%,0 .62em);font-weight:700;padding:0 1.7em}
+#reviewResult #again:after{content:'⟶';font-size:1.26em;line-height:1;font-family:Arial,sans-serif}
+#reviewResult #again:hover{background:#8eeaff}
+#pilotName{position:fixed;inset:0;margin:auto;width:min(410px,85vw);padding:clamp(18px,3vh,32px);border:1px solid #91d7f54a;border-top:2px solid #a1e4ff;background:radial-gradient(ellipse at top left,#143046cf,#04131ff2 75%);color:#f2faff;font:14px/1.55 'Microsoft YaHei UI',sans-serif;text-align:left;letter-spacing:.04em;z-index:70}
+#pilotName::backdrop{background:#000918ba;backdrop-filter:blur(6px)}
+#pilotName small{color:#e2bc80;letter-spacing:.18em;font:12px Bahnschrift,sans-serif}
+#pilotName h2{font-size:25px;font-weight:600;letter-spacing:.13em;margin:6px 0}
+#pilotName p{font-size:13px;color:#b7cddb;margin:8px 0}
+#pilotName input{background:#07121ed1;border:1px solid #7fa2bb86;color:white;font:16px 'Microsoft YaHei UI';height:42px;width:100%;margin-top:6px;padding:0 12px;user-select:text;outline-color:#8ee3ff}
+#pilotName #validMsg{font-size:12px;color:#97b6c8}
+#pilotName form>div{display:flex;align-items:center;justify-content:flex-end;gap:24px;margin-top:18px}
+#pilotName button{font:inherit;min-height:38px;letter-spacing:.05em}
+#pilotName #saveName{color:#082132;background:#cef3ff;font-weight:600;padding:0 18px}
+@media(max-aspect-ratio:8/5){
+ #starRanks{right:2.8%;width:29.4%;top:21%;height:58%;padding:0 1vw}
+ #menu.lobby .wordmark,#menu.lobby .story,#menu.lobby .start,#results #reviewResult{left:46%}
+ #results #reviewResult{width:36.4vw}
 }
-@media(max-height:340px){#raceBoard .raceBlank svg{display:none}#raceBoard .raceBlank{min-height:54px}}
+@media(max-width:1080px),(max-height:550px){
+ #starRanks{--font:clamp(11px,1.37vw,15px);top:18%;right:3%;width:29vw;height:65%;padding:0 1.25vw;grid-template-rows:16% 8% minmax(0,1fr) 17%}
+ .sr-head span:last-child{display:none}
+ .sr-date{display:block;grid-area:2/2;font-size:.77em;align-self:start;justify-self:start;margin-top:1px}
+ .sr-item .sr-nick{grid-area:1/2;align-self:end;font-size:1em}
+ .sr-item .sr-rank{grid-area:1/1/3/2}
+ .sr-item .sr-score,.sr-item .sr-stage{grid-area:1/3/3/4}
+ .sr-cols{grid-template-columns:18% minmax(0,1fr) 36%}
+ .sr-item{height:20%;grid-template-rows:52% 48%;row-gap:0}
+ #starRanks .sr-title h2{font-size:1.2em}
+ #starRanks .sr-personal{grid-template-columns:15% minmax(0,1fr) 36% 11%}
+ .sr-item .sr-score{font-size:1.05em}
+ #results #reviewResult{font-size:clamp(11px,1.42vw,15px);width:35.4%;left:46%}
+ #reviewResult .numbers{font-size:.95em}
+ #reviewResult .numbers b{font-size:1.73em}
+ #reviewResult #again{padding:0 1em;height:2.64em;gap:.75em}
+ .touch #menu .title,.touch #menu .start,.touch #menu .mobile{max-width:66vw}
+ .touch #menu .title,.touch #menu .start{left:37.2%}
+ .touch #menu .start{width:61vw}
+ .touch #menu h1{font-size:clamp(28px,min(9.8vh,5.4vw),64px)}
+}
+@media(max-width:750px){#starRanks{width:32vw;right:1.8%;padding:0 1vw}#results #reviewResult{left:43.9%;width:39%}.sr-summary{font-size:.82em}.sr-item .sr-score{font-size:.94em}#starRanks .sr-title small{display:none}}
+@media(orientation:portrait){#menu #starRanks{display:none}}
+@media(prefers-reduced-motion:reduce){#starRanks{animation:none}}
+#pilotName{max-height:94vh;max-height:94dvh;overflow:auto;touch-action:pan-y}
+#linkPrompt:not([hidden]){display:flex;align-items:center;gap:7px;font-size:12px;color:#ffda8d;margin-top:10px}
+#pilotName #linkOld{width:15px;height:15px;margin:0;accent-color:#96ebff}
+.sr-empty{display:flex;height:100%;flex-direction:column;gap:.75em;align-items:center;justify-content:center;color:#cde8f3}
+.sr-empty span{font-size:.82em;color:#96b5c6}
+.sr-date.sr-import{font-size:.64em;letter-spacing:0}
+.sr-personal .sr-note{font-size:.86em;letter-spacing:0}
+#srRows{scrollbar-width:thin;scrollbar-color:#99deff50 transparent}
+#srRows::-webkit-scrollbar{display:block;width:3px}
+#srRows::-webkit-scrollbar-thumb{background:#99deff50}
+@media(max-height:440px){
+ #pilotName{padding:12px 20px}
+ #pilotName h2{font-size:19px}
+ #pilotName form>div{margin-top:8px}
+ #pilotName small{display:none}
+}

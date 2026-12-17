@@ -1,163 +1,173 @@
 import css from './panel.css';
-
-const storage='earth.guard.record.v1',base='/api/ranks';
-const validName=/^[\p{Script=Han}a-zA-Z0-9_-]{1,12}$/u;
-const by=id=>document.getElementById(id);
-const pad=(n,size=2)=>String(n).padStart(size,'0');
-const clock=ms=>ms?pad(Math.floor(ms/60000))+':'+pad(Math.floor(ms/1000)%60)+'.'+pad(ms%1000,3):'--:--.---';
-let profile={};
-try{profile=JSON.parse(localStorage.getItem(storage))||{}}catch{}
-if(!/^[0-9a-f]{32}$/.test(profile.id)){
- const id=Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');
- profile={id}
-}
-if(!validName.test(profile.callsign||''))profile.callsign='飞行员-'+profile.id.slice(0,5).toUpperCase();
-const persist=()=>{try{localStorage.setItem(storage,JSON.stringify(profile));return true}catch{return false}};
-persist();
-
-const trophy='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.55"><path d="M6 4h12v5a6 6 0 0 1-12 0zM6 6H2v1q0 5 5 5M18 6h4v1q0 5-5 5M12 15v5M7 20h10"/></svg>';
+import {pilot,ranks,stage,validName,choose,listen,identify,refresh} from './records.js';
 const style=document.createElement('style');style.textContent=css;document.head.append(style);
-const board=document.createElement('dialog');
-board.id='raceBoard';board.setAttribute('aria-labelledby','rankTitle');
-board.innerHTML=`
- <div class="raceHead">
-  <div><small>EARTH GUARD　/　TOP 20</small><h2 id="rankTitle">通关竞速榜</h2></div>
-  <button type="button" id="raceClose" aria-label="关闭排行榜" autofocus><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
- </div>
- <div class="racePilot">
-  <form id="raceForm" autocomplete="off">
-   <label for="raceName">我的代号</label>
-   <span><input id="raceName" maxlength="12" spellcheck="false" aria-describedby="raceInfo" autocomplete="off"><button id="raceSave" type="submit">保存</button></span>
-  </form>
-  <div>本机最快<strong id="raceBest"></strong></div>
- </div>
- <p id="raceInfo" role="status"></p>
- <div class="raceLabels"><span>排名</span><span>飞行员</span><span>通关用时</span></div>
- <div id="raceList" tabindex="0" aria-label="最快通关纪录"></div>
- <div class="raceFoot"><span id="raceState" role="status"></span><button type="button" id="raceRefresh">刷新</button></div>`;
-document.body.append(board);
-const close=()=>board.close();
-by('raceClose').onclick=close;
-board.addEventListener('click',e=>{
- if(e.target!==board)return;
- const r=board.getBoundingClientRect();
- if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close()
-});
-function button(id){
- const el=document.createElement('button');
- el.type='button';el.id=id;el.title='通关竞速榜';el.setAttribute('aria-label','通关竞速榜');
- el.innerHTML=trophy+'<span>竞速榜</span>';
- el.onclick=openBoard;return el
-}
-by('guide').before(button('raceOpen'));
-const row=by('results').querySelector('.row');
-const note=document.createElement('div');
-note.id='raceNote';note.hidden=true;note.setAttribute('role','status');
-row.before(note);row.append(button('raceResults'));
-
-const name=by('raceName'),list=by('raceList'),state=by('raceState'),info=by('raceInfo');
-const explanation='通关自动上榜，每人保留最快成绩。序章和暂停不计时。';
-by('raceForm').onsubmit=e=>{
- e.preventDefault();
- const value=name.value.trim().normalize('NFKC');
- if(!validName.test(value)){info.textContent='请输入 1–12 个汉字、字母、数字、短横线或下划线。';return}
- name.value=profile.callsign=value;
- info.textContent=persist()?'代号已保存，下次通关后更新榜单。':'代号仅本次有效，浏览器未允许本地存储。'
-};
-let race,lastRead=0,cached=null,loading=false;
-async function api(path,data){
- const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),5500);
- try{
-  const options={signal:abort.signal,cache:'no-store',mode:'same-origin',credentials:'omit'};
-  if(data)Object.assign(options,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
-  const r=await fetch(base+path,options);
-  if(!r.ok)return null;
-  return await r.json()
- }catch{return null}finally{clearTimeout(timer)}
-}
-function draw(rows){
- list.replaceChildren();
- if(!rows?.length){
-  const blank=document.createElement('div');blank.className='raceBlank';
-  blank.innerHTML=trophy+'<strong></strong><span></span>';
-  blank.querySelector('strong').textContent=rows?'等待首位通关的飞行员':'暂时无法连接排行榜';
-  blank.querySelector('span').textContent=rows?'击破三处节点，摧毁断环号，留下你的纪录。':'仍可正常游戏，本机最快成绩会保留。';
-  list.append(blank);return
+const $=id=>document.getElementById(id), menu=$('menu'),results=$('results');
+const pad=(s,n=2)=>String(s).padStart(n,'0');
+const fmt=ms=>ms!=null?pad(Math.floor(ms/60000))+':'+pad(Math.floor(ms/1000)%60)+'.'+pad(ms%1000,3):'—';
+const stamp=(n)=>{if(!n)return '—';const d=new Date(n);return pad(d.getMonth()+1)+'/'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes())};
+const delta=n=>(Math.abs(n)/1000).toFixed(3);
+const crown='<svg class="cup" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 5h16v9a8 8 0 1 1-16 0ZM10 8H3v2a8 8 0 0 0 8 8M26 8h7v2a8 8 0 0 1-8 8M18 22v8m-6 0h12"/></svg>';
+const pencil='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="m3 21 1-5L17.6 2.4l4 4L8 20Zm11-15 4 4M5 16l3 3"/></svg>';
+const leaf='<g transform="translate(-1 0) scale(.84 1)"><path d="M18 27C9 24 5 14 8 5" stroke="currentColor" fill="none" stroke-width="1.1"/><path d="M8 9Q5 5 10 2Q11 6 8 9M7 13Q2 10 4 6Q7 8 7 13M8 17Q3 16 2 11Q6 12 8 17M10 21Q4 21 3 17Q7 17 10 21M13 24Q8 26 6 22Q10 21 13 24M17 27Q12 30 10 27Q13 25 17 27M8 13Q8 9 12 8Q12 12 8 13M9 18Q8 13 13 13Q12 17 9 18M12 22Q10 18 13 17Q15 20 12 22M15 25Q13 21 16 20Q18 23 15 25"/></g>';
+const wreath='<svg class="wreath" viewBox="0 0 48 32" fill="currentColor">'+leaf+'<g transform="translate(48) scale(-1 1)">'+leaf+'</g></svg>';
+const wingSide='<path fill="url(#winMetal)" d="M0 3l75 14 14 17-66-14L8 13l48 8L10 11zm26 21 52 11 8 6-40-7zm28 15 30 5-10 4Z"/>';
+const wings='<svg viewBox="0 0 200 65" class="victory-badge"><defs><linearGradient id="winMetal" x1="0" y1="0" x2="0.25" y2="1"><stop stop-color="#849bab"/><stop offset=".3" stop-color="#fff"/><stop offset=".52" stop-color="#bcd8eb"/><stop offset=".55" stop-color="#6f8fa5"/><stop offset=".87" stop-color="#ecf8ff"/></linearGradient></defs>'+wingSide+'<g transform="translate(200) scale(-1 1)">'+wingSide+'</g><path d="M100 0l7 23 20 4-19 9-8 28-8-28-19-9 20-4Z" fill="url(#winMetal)"/><path d="M100 7v47l-4-19-11-6 11-2Z" fill="#fcffff"/><path d="M100 19v18l5-8Z" fill="#1d3749"/></svg>';
+// An angular, fixed-width chronometer keeps the millisecond digits aligned.
+const digit=[
+'M7 0h28l7 7v48l-7 7H7l-7-7V7ZM10 9v44h22V9Z',
+'M6 9 21 0h9v62H20V13L6 20Z',
+'M0 7 7 0h28l7 7v19l-7 8-25 8v11h32v9H0V42l7-8 25-8V9H10v8H0Z',
+'M0 0h35l7 7v19l-5 5 5 5v19l-7 7H0v-9h32V36H12v-9h20V9H0Z',
+'M24 0h11v39h7v9h-7v14H25V48H0v-9ZM10 39h15V14Z',
+'M0 0h41v9H10v16h25l7 7v23l-7 7H0v-9h32V34H0Z',
+'M7 0h34v9H10v16h25l7 7v23l-7 7H7l-7-7V7ZM10 34v19h22V34Z',
+'M0 0h42v9L20 62H9L31 9H0Z',
+'M7 0h28l7 7v19l-5 5 5 5v19l-7 7H7l-7-7V36l5-5-5-5V7ZM10 9v17h22V9ZM10 36v17h22V36Z',
+'M7 0h28l7 7v48l-7 7H1v-9h31V37H7l-7-7V7ZM10 9v19h22V9Z'
+];
+function chrono(ms){
+ let x=0,paths='';
+ for(const ch of fmt(ms)){
+  const d=ch===':'?'M0 13h10v10H0ZM0 40h10v10H0Z':ch==='.'?'M0 52h10v10H0Z':digit[Number(ch)];
+  paths+='<path transform="translate('+x+' 0)" d="'+d+'"/>';x+=d===digit[Number(ch)]?52:20
  }
- rows.forEach((item,i)=>{
-  const el=document.createElement('div');el.className='raceEntry';
-  const rank=document.createElement('b'),pilot=document.createElement('span'),time=document.createElement('time');
-  rank.textContent=pad(i+1);pilot.textContent=item.callsign;time.textContent=clock(item.ms);
-  if(item.tag===profile.tag){
-   el.classList.add('raceMe');const you=document.createElement('i');you.textContent='我';pilot.append(you)
-  }
-  el.append(rank,pilot,time);list.append(el)
+ return '<svg fill="currentColor" fill-rule="evenodd" viewBox="0 0 '+(x-10)+' 62" aria-label="'+fmt(ms)+'">'+paths+'</svg>'
+}
+const board=document.createElement('aside');
+board.id='starRanks';board.setAttribute('aria-label','全球竞速榜');
+board.innerHTML=`
+ <div class="sr-title">${crown}<div><h2>全球竞速榜</h2><small>GLOBAL RANKING</small></div><b>TOP 30</b></div>
+ <div class="sr-cols sr-head"><span>排名</span><span>飞行员</span><span>最高成绩</span><span>达成时间</span></div>
+ <div id="srRows" tabindex="0" aria-label="按用时排序，未通关按进度排序"></div>
+ <div id="srBottom"></div>`;
+const panel=results.querySelector('section');
+panel.id='reviewResult';
+const brand=document.querySelector('#menu .logo').cloneNode(true);brand.classList.add('resultBrand');results.prepend(brand);
+const hero=document.createElement('div');
+hero.className='result-hero';
+hero.innerHTML=wings+'<div id="rankMission"></div><div id="heroTitle"></div><div id="heroTime"></div><div id="heroDelta"></div>';
+panel.prepend(hero);
+const columns=panel.querySelector('.numbers');columns.firstElementChild.classList.add('oldTimer');
+$('safe').parentElement.firstChild.textContent='昆仑号余盾';
+const edit=document.createElement('dialog');
+edit.id='pilotName';
+edit.innerHTML=`<form><small>EARTH GUARD　 /　 PILOT ID</small><h2>你的飞行代号</h2><p id="pilotHint"></p>
+<label for="callsign">昵称</label><input id="callsign" name="callsign" autocomplete="off" autofocus maxlength="12" placeholder="留空使用随机代号">
+<label id="linkPrompt" hidden><input id="linkOld" type="checkbox"><span></span></label>
+<p id="validMsg" role="status">可以重名，以后也能修改。</p><div><button type="button" id="cancelName">返回</button><button type="submit" id="saveName">保存</button></div></form>`;
+document.body.append(edit);
+let firstRun=null;
+function editName(trigger){
+ if(edit.open)return;
+ firstRun=trigger;
+ $('pilotHint').textContent=pilot.temporary?'当前浏览器不允许保存昵称。':'昵称将公开显示，并记在这台设备的浏览器里。';
+ $('callsign').value=pilot.name;
+ $('linkPrompt').hidden=!pilot.linkable;
+ $('linkOld').checked=!!pilot.linkable;
+ $('linkPrompt').querySelector('span').textContent='关联本机旧成绩 '+fmt(pilot.linkable)+'，按补录时间显示';
+ $('validMsg').textContent='可以重名，以后也能修改。';
+ $('saveName').textContent=trigger?'保存并出击':'保存昵称';
+ edit.showModal();$('callsign').focus();$('callsign').select()
+}
+edit.querySelector('form').onsubmit=e=>{
+ e.preventDefault();
+ const name=$('callsign').value.trim().normalize('NFKC')||pilot.generated;
+ if(!validName.test(name)){$('validMsg').textContent='请输入 1 至 12 个汉字、字母、数字、短横线或下划线。';return}
+ const next=firstRun;firstRun=null;
+ choose(name,$('linkOld').checked,update).catch(()=>{});
+ edit.close();if(next)next.click()
+};
+$('cancelName').onclick=()=>edit.close();
+for(const id of ['launch','jump','again']){
+ $(id).addEventListener('click',e=>{
+  if(!pilot.name&&edit.showModal){e.stopImmediatePropagation();e.preventDefault();editName($(id))}
+ },true)
+}
+window.addEventListener('keydown',event=>{
+ if(!pilot.name&&edit.showModal&&!menu.hidden&&!edit.open&&event.target===document.body&&event.code==='Enter'&&!$('launch').disabled){
+  event.preventDefault();event.stopImmediatePropagation();editName($('launch'))
+ }
+},true);
+const label=(parent,tag,text,cls='')=>{const e=document.createElement(tag);e.className=cls;e.textContent=text;parent.append(e);return e};
+function drawBoard(){
+ const recap=ranks.recap,end=!!recap;
+ const all=ranks.rows,idx=all.findIndex(p=>p.tag===ranks.tag);
+ const rows=$('srRows'),bottom=$('srBottom');
+ rows.replaceChildren();bottom.replaceChildren();
+ board.dataset.view=end?'end':'home';
+ const offline=ranks.status==='offline';
+ board.querySelector('.sr-title small').textContent=offline?'暂时离线':'GLOBAL RANKING';
+ if(!all.length){
+  const line=label(rows,'div','','sr-empty');
+  label(line,'strong',offline?'暂时无法连接排行榜':ranks.status==='loading'?'正在读取排行榜…':'等待首位飞行员参战');
+  if(ranks.status!=='loading')label(line,'span',offline?'仍可正常游戏':'未通关也会记录最远进度')
+ }
+ for(const [i,row] of all.entries()){
+   const p={...row,mine:i===idx,name:row.callsign,time:row.at,stage:stage(row.progress)};
+   const el=label(rows,'div','','sr-cols sr-item'+(p.mine?' own':'')+(p.ms?'':' incomplete'));
+   const rank=label(el,'span',pad(i+1),'sr-rank');
+   if(i<3&&p.ms){rank.insertAdjacentHTML('afterbegin',wreath);el.classList.add('medal'+(i+1))}
+   const cell=label(el,'div','','sr-nick');
+   const nick=label(cell,'span',p.name);nick.title=p.name;
+   if(/^飞行员-[A-F0-9]{5}$/.test(p.name))nick.classList.add('sr-auto');
+   if(p.mine)label(cell,'em','我');
+   const score=label(el,'span',p.ms?fmt(p.ms):p.stage,p.ms?'sr-score':'sr-stage');
+   if(!p.ms)label(score,'small','未通关');
+   const date=label(el,'time',stamp(p.time),'sr-date');
+   if(p.time)date.title=new Date(p.time).toLocaleString('zh-CN');
+   if(p.source==='import'){
+    date.title='补录时间 '+date.title;
+    date.prepend('补录 ');
+    date.classList.add('sr-import')
+   }
+   if(!p.ms)el.title='未通关 · '+p.stage
+ }
+ if(!end){
+   const me=label(bottom,'button','','sr-cols sr-personal');
+   me.type='button';me.setAttribute('aria-label','编辑昵称');me.onclick=()=>editName(null);
+   label(me,'span',idx>=0?pad(idx+1):pilot.listed&&all.length===30?'30+':'—','sr-rank');
+   const who=label(me,'span','','sr-name');
+   const score=pilot.best||null,progress=stage(pilot.progress);
+   label(who,'b',pilot.name||all[idx]?.callsign||'设置昵称');
+   label(who,'small',pilot.linkable?'关联旧成绩':pilot.temporary?'仅本次有效':score?'个人最佳纪录':progress?'最远进度':'可以重名');
+   const time=label(me,'span',score?fmt(score):progress||'待出击','sr-score');
+   if(!score)time.classList.add('sr-note');
+   time.insertAdjacentHTML('afterend',pencil);
+ }else{
+   const summary=label(bottom,'div','','sr-summary');
+   const before=recap.before;
+   const status=recap.state==='saving'?'正在同步…':recap.state==='local'?(pilot.temporary?'同步失败':'仅存本机'):idx<0?(offline?'已同步':'未入前 30'):before>idx?'▲ 上升 '+(before-idx)+' 名':'全球第 '+(idx+1)+' 名';
+   label(summary,'strong',status);
+   const faster=idx>0&&all[idx-1].ms;
+   label(summary,'span',!recap.won?'本次未通关':faster?'距第 '+idx+' 名 '+delta(all[idx].ms-faster)+' 秒':'个人最佳 '+fmt(pilot.best))
+ }
+ rows.scrollTop=0;
+ if(idx>=0)requestAnimationFrame(()=>{
+  const row=rows.children[idx];
+  if(row&&row.offsetTop+row.offsetHeight>rows.clientHeight+1)rows.scrollTop=row.offsetTop-rows.clientHeight*.5
  })
 }
-async function load(force){
- if(loading)return;
- if(lastRead && Date.now()-lastRead<(force?5000:60000)){
-  if(force)state.textContent='已刷新，榜单约每分钟更新一次';
-  return
- }
- loading=true;by('raceRefresh').disabled=true;
- state.textContent='正在连接排行榜…';
- const reply=await api('');
- if(Array.isArray(reply?.rows)){
-  cached=reply.rows.slice(0,20);lastRead=Date.now();
-  state.textContent='按用时从短到长排列　·　同分先到优先'
- }else state.textContent=cached?'暂时离线，显示上次榜单':'排行榜暂不可用';
- draw(cached);loading=false;by('raceRefresh').disabled=false
+function renderEnd(){
+ const result=ranks.recap;
+ $('rankMission').textContent=result.won?'MISSION COMPLETE':'MISSION REPORT';
+ $('heroTitle').textContent=result.won?'地球守住了':($('outcome').textContent||'任务中止');
+ $('heroTime').innerHTML=chrono(result.ms);
+ const last=result.previous;
+ $('heroDelta').textContent=!result.won?'未通关　·　'+result.stage:!last?'首次通关':result.ms<last?'刷新个人纪录　　快了 '+delta(last-result.ms)+' 秒':'个人最佳　　'+fmt(last);
+ if(board.parentElement!==results)results.append(board);
+ drawBoard()
 }
-function openBoard(){
- if(board.open)return;
- by('raceBest').textContent=clock(profile.best);
- name.value=profile.callsign;info.textContent=explanation;
- board.showModal();list.scrollTop=0;load(false)
+function update(){
+ if(!results.hidden&&ranks.recap)renderEnd();
+ else if(!menu.hidden){
+  ranks.recap=null;
+  if(board.parentElement!==menu)menu.append(board);
+  drawBoard()
+ }
 }
-by('raceRefresh').onclick=()=>load(true);
-
-function message(run,text){
- if(run!==race)return;
- note.hidden=false;note.textContent=text
-}
-async function save(run,result){
- const best=!profile.best||result.ms<profile.best;
- if(best)profile.best=result.ms;
- const local=persist();
- by('raceBest').textContent=clock(profile.best);
- const prefix='本次 '+clock(result.ms)+'　·　';
- message(run,prefix+'正在保存…');
- const split=await run.ticket;
- const reply=split?.ticket&&run.split?await api('/finish',{...result,ticket:split.ticket,callsign:profile.callsign}):null;
- if(reply?.tag){
-  profile.tag=reply.tag;profile.best=Math.min(profile.best,reply.ms);persist();lastRead=0;
-  by('raceBest').textContent=clock(profile.best);
-  message(run,prefix+(reply.improved?'已更新个人纪录':'已同步，个人最快 '+clock(reply.ms)));
-  if(board.open)load(false)
- }else message(run,prefix+(local?'仅保存至本机，未上榜':'未能保存，仍可继续游戏'))
-}
-document.addEventListener('earth:run',e=>{
- const {kind,...d}=e.detail;
- if(kind==='lost'){note.hidden=true;race=null;return}
- if(kind==='start'){
-  note.hidden=true;
-  race={ticket:api('/start',{id:profile.id}),pause:0,pausedAt:null};return
- }
- if(kind==='pause'){
-  if(race&&race.pausedAt===null)race.pausedAt=performance.now();return
- }
- if(kind==='resume'){
-  if(race&&race.pausedAt!==null){race.pause+=performance.now()-race.pausedAt;race.pausedAt=null}
-  return
- }
- const run=race??={ticket:Promise.resolve(null),pause:0};
- d.pause=Math.round(run.pause);
- if(kind==='split'&&!run.split){
-  run.split=true;
-  run.ticket=run.ticket.then(first=>first?.ticket?api('/split',{...d,ticket:first.ticket}):null)
- }else if(kind==='finish'&&!run.sent){
-  run.sent=true;
-  save(run,d).catch(()=>message(run,'成绩未能同步，仍可继续游戏'))
- }
+const watch=new MutationObserver(()=>{
+ update();
+ if(!menu.hidden)refresh(update)
 });
+for(const el of [menu,results])watch.observe(el,{attributeFilter:['hidden']});
+listen(update);update();identify(update).catch(()=>{ranks.status='offline';update()})

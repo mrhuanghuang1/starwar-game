@@ -6,6 +6,7 @@ import {Orbit,IN,OUT} from './world.js';
 import {AudioBus} from './audio.js';
 import {createReel} from './cinema.js';
 import {display} from './hud.js';
+import {drawVictory} from './results.js';
 
 const $=id=>document.getElementById(id),view=$('view'),table=$('hud'),menu=$('menu'),pause=$('pause'),fps=$('fps');
 const choices=mobile?['流畅','均衡','精细','自适应']:['流畅 · 720p','均衡 · 1080p','精细 · 1440p','自适应'];
@@ -27,11 +28,16 @@ function rankEvent(kind){
  if(review)return;
  const pct=o=>Math.ceil(100*o.hp/o.max);
  document.dispatchEvent(new CustomEvent('earth:run',{detail:{
-  kind,ms:Math.max(0,Math.floor(((g.solved?g.solvedAt:g.t)-OUT)*1000)),
+  kind,ms:Math.max(0,Math.floor(((g.solved?g.solvedAt:g.failed?g.failedAt:g.t)-OUT)*1000)),
   won:g.solved,phase:g.phase,nodes:g.brokenNodes,shield:g.boss.hp,
   hull:pct(g.body),home:pct(g.home),shots:g.shots,hits:g.hits,kills:g.score
  }}))
 }
+function leaveRun(){
+ if(race===1||race===2)rankEvent('leave');
+ race=0
+}
+window.addEventListener('pagehide',e=>{if(!e.persisted)leaveRun()});
 const qualityKey=mobile?'s17-mobile-quality':'s17-quality',autoBase=mobile?576:1080;
 let quality=Number(optional(()=>localStorage.getItem(qualityKey)??'3')??3);
 if(!Number.isInteger(quality)||quality<0||quality>3)quality=3;
@@ -70,6 +76,7 @@ function res(){
  r.resize(W,H,quality===3?(mobile?(automatic>=648?1:0):(automatic<860?0:1)):quality);
  const h=mobile?Math.round(Math.min(innerHeight*Math.min(devicePixelRatio,2.2),Math.sqrt(1700000/a))):Math.min(1280,Math.round(innerHeight*devicePixelRatio));
  hud.resize(Math.round(h*a),h);
+ if(app==='results'&&g)optional(()=>g.solved?drawVictory(g):g.render());
  lastResize=performance.now();fastCount=slowCount=0;
 }
 function ui(){
@@ -136,7 +143,7 @@ document.addEventListener('mouseleave',()=>{
 });
 function run(skip=false){
  if(!ready)return;
- race=0;
+ leaveRun();
  $('results').hidden=true;
  showSettings(false);s.score?.end(true);s.mute(false);s.unlock();g.reset();g.cockpit=firstPerson;hidden=false;
  if(skip){reel.stop();g.step(14.04,0)}else reel.start();
@@ -159,6 +166,7 @@ function resume(){
  pause.hidden=true;document.body.className='ingame';ui();pointer();schedule()
 }
 function goHome(){
+ leaveRun();
  reel.stop();
  $('results').hidden=true;app='home';io.clear();s.mute(true);hidden=false;
  menu.hidden=false;pause.hidden=true;document.body.className='';ui();
@@ -173,6 +181,9 @@ function finish(){
  $('report').textContent=g.solved?'地球护卫队    /    任务完成':'地球护卫队    /    任务中止';
  $('outcome').textContent=g.solved?'地球守住了':g.failed;
  if(!g.solved)rankEvent('lost');
+ else optional(()=>drawVictory(g));
+ race=0;
+ hud.draw(g,true);
  $('results').hidden=false;ui()
 }
 $('again').onclick=()=>run(true);$('leave').onclick=goHome;
@@ -238,7 +249,7 @@ window.addEventListener('keydown',e=>{
  if(k==='KeyN'){music();g.note(!s.music?'战斗音乐已关闭':s.on?'战斗音乐已开启':'战斗音乐已开启    /    M 解除静音',1.3)}
  if(k==='F2'){meters=!meters;ui()}
  if(k==='KeyH'){hidden=!hidden;ui()}
- if(k==='F4'){race=0;s.score?.end(true);g.reset();g.cockpit=firstPerson;reel.start();prev=0}
+ if(k==='F4'){leaveRun();s.score?.end(true);g.reset();g.cockpit=firstPerson;reel.start();prev=0}
  if(k==='KeyK')skipIntro();
  if(g.t>=IN){
    if(k==='KeyG')g.swap();if(k==='KeyT')g.travel();if(k==='KeyB')g.travel(true);if(k==='KeyV')g.turnAround();
